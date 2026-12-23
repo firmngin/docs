@@ -1,0 +1,103 @@
+---
+title: "History and charts"
+description: "Chart time ranges, aggregation, grouping, chart types, and chart display settings"
+---
+
+Chart widgets read history for their bound entities. The time range, aggregation, and grouping come from the dashboard time filter, or from the widget's own override.
+
+## Time range
+
+Each chart widget chooses one **Time Range** source in its settings:
+
+| Source | What it does |
+| --- | --- |
+| **Dashboard** | Follow the dashboard time filter. |
+| **Time window** | Override with a fixed **Time window** such as **Last 1 hour** or a **Date range**. |
+| **Custom periods** | Override with its own **Group by** and number of periods. |
+
+On the dashboard filter, **Realtime** offers **Last** (look back) or **Relative** (calendar period), and **History** offers **Last**, **Range** (start and end), or **Relative**. A look-back is available from **30 seconds** up to **30 days**; calendar periods include **Current day**, **Current week**, **Current month**, **Current year**, and their week-day variants.
+
+## Aggregation and grouping
+
+Every time range picks an aggregation and a grouping interval:
+
+| Setting | Options |
+| --- | --- |
+| **Aggregation** | **Average**, **Minimum**, **Maximum**, **Last value**, **Sum** |
+| **Compare with previous period** | Show the previous period on line charts |
+| **Group data by** | **Auto**, **1 second**, **5 seconds**, **10 seconds**, **30 seconds**, **1 minute**, **5 minutes**, **15 minutes**, **1 hour**, **6 hours**, **1 day** |
+| **Missing data** | **Dashboard default**, **Leave gaps**, or **Repeat last value** |
+| **Max points** | Between 10 and 200 points per series |
+| **Use as dashboard default** | Store the current filter as the dashboard default |
+
+A **Custom periods** widget has its own controls instead:
+
+| Setting | Options |
+| --- | --- |
+| **Quick periods** | **1D**, **1W**, **1M**, **1Y** |
+| **Group by** | **Auto (last days)**, **Hour**, **Day**, **Week**, **Month**, **Year** |
+| **Periods** | 1 to 500 periods |
+| **Aggregate** | **Average**, **Minimum**, **Maximum**, **Sum**, **First value**, **Last value**, **Count samples**, **Increase**, **Changes** |
+| **Week starts on** | **Monday** or **Sunday** |
+
+Charts whose entity is text or boolean can use **Count samples** or **Changes** instead of a numeric aggregate. Other numeric widgets use the numeric aggregate only.
+
+## Chart types
+
+| Widget | Good for |
+| --- | --- |
+| **Line Chart** | One value over time; supports area fill, thresholds, statistics, and a second Y axis. |
+| **Multi Line** | Several entities on one time axis. |
+| **Bar Chart** | Sum or average per time bucket. |
+| **Stacked Bar Chart** | Several entities stacked in one bar per bucket. |
+| **Bar Race** | Animated ranking over time. |
+| **Pie Chart** / **Half Donut** | Share of each entity's current or aggregated value. |
+| **Multi Ring Gauge** | One ring per entity with its value against min and max. |
+| **Heatmap** | Intensity of one numeric entity across calendar periods. |
+| **Range Bar** | One value against the entity's range for a calendar period. |
+| **Activity Timeline** | On/off periods for a boolean entity. |
+
+## Chart display settings
+
+Open a chart widget's settings to control how it draws:
+
+| Setting | Options |
+| --- | --- |
+| **Draw style** | **Lines**, **Bars**, or **Points** |
+| **Curve** | **Smooth**, **Straight**, **Step after**, **Step before** (Lines only) |
+| **Width (px)** | 1 to 8 (Lines only) |
+| **Series color** | Colour of a single-series chart |
+| **Area Chart** | Fill below the line |
+| **Area Opacity** | 0 to 100% |
+| **Show points** / **Point size (px)** | Points on the line, 2 to 16 px |
+| **Stack series** | Stack multiple series |
+| **Grid** | Show grid lines |
+| **Time labels** | **Every other** or **Full** |
+| **Legend** | Show or hide the legend |
+| **Tooltip** | **All series**, **Single point**, or **Off** |
+| **Statistics** | Toggle **Last**, **Min**, **Avg**, **Max**, and **Sum** |
+
+## Y axes and thresholds
+
+| Setting | Meaning |
+| --- | --- |
+| **Axis title** | Optional label for the axis |
+| **Min**, **Max** | Axis bounds; empty means auto |
+| **Scale** | **Linear** or **Logarithmic** |
+| **Tick interval** | Distance between ticks; empty means auto |
+| **Thresholds** | Colour, value, optional label, **Line only** / **Shade above** / **Shade below**, and the axis to apply it to |
+
+Multi-line charts can show a right axis. Log scale hides non-positive values.
+
+## History button and entity log
+
+Charts have a **History button** whose visibility is set in the dashboard display settings (**Always**, **Hover**, or **Hide**). Select it to open **Entity history** for the widget's entities: a table of state changes with a date and time range, entity filters, and the same columns as the device's **Entities Log** tab. The drawer opens with the widget's bound entities and the last hour selected.
+
+History is kept for your account's [data retention](/billing/credits#data-retention) period. Requests for an older range are clamped to that window.
+
+## Related
+
+- [Dashboard overview](/dashboard/overview)
+- [Widgets](/dashboard/widgets)
+- [Device history](/api-reference/devices/history)
+- [Credits and billing](/billing/credits)

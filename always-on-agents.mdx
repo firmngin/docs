@@ -13,72 +13,72 @@ keywords:
 
 Always-On agents (beta) handle recurring and monitoring work without you opening a chat. For example, an agent can check a device reading on a schedule, tell you when it crosses a limit, and report back in chat or a messaging channel.
 
-Each workspace has a **Worker runtime** that runs your agents. Its deployment belongs to your workspace and is managed from **AI Agents → Always-On Agent**. You can deploy the runtime to your Cloudflare account or run a self-hosted server.
+Each workspace has a **Worker runtime** that runs your agents. You deploy it to your own Cloudflare account, or run it on your own server. Setup and management live on one page, **AI Agents → Always-On Agent**.
 
 <Note>
-  Always-On agents are in beta. The runtime keeps going when your browser is closed; chat history and channels stay in Firmngin.
+  The sidebar labels **AI Agents → Always-On Agent** with a **Beta** badge. The runtime keeps going when your browser is closed; chat history and channels stay in Firmngin.
 </Note>
 
 ## Before you start
 
 You need:
 
-- A Firmngin account and the workspace you want to use.
-- Enough AI budget for the model you choose. Model usage is charged to your account's AI budget; see [AI Agents](/ai-agents).
-- A Cloudflare account that can create Workers (for Cloudflare deployment), or a server with Docker Compose (for self-hosted).
+- A Firmngin account with access to the workspace you want to use.
+- Enough AI credit for the model you choose. Model usage is charged from your account balance; see [Credits and billing](/billing/credits).
+- A Cloudflare account that can create Workers and has R2 enabled (for Cloudflare deployment), or a server with Docker Compose (for self-hosted).
 
-## 1. Deploy the Worker runtime
+## 1. Deploy the Worker to Cloudflare
 
 <Steps>
   <Step title="Open Always-On Agent">
-    Select your workspace in Firmngin, then open **AI Agents → Always-On Agent**.
+    Select your workspace in Firmngin, then open **AI Agents → Always-On Agent**. Select **Deploy to Cloudflare**.
   </Step>
-  <Step title="Choose Cloudflare">
-    Select **Deploy to Cloudflare**. In the dialog, select **Connect Account**.
+  <Step title="Connect your Cloudflare account">
+    In the dialog, select **Connect Account** and complete the Cloudflare sign-in. Firmngin needs permission to deploy Workers and manage D1 and R2.
   </Step>
-  <Step title="Authorize your Cloudflare account">
-    Complete the Cloudflare sign-in. Firmngin needs permission to deploy Workers, manage D1 and R2, and renew access. Enable R2 in your Cloudflare account before the first deploy. When the authorization covers more than one account, pick the account for this workspace and select **Use this account**.
+  <Step title="Pick the account">
+    If the authorization covers more than one Cloudflare account, choose the account for this workspace and select **Use this account**.
   </Step>
   <Step title="Choose the model provider and deploy">
-    Under **Model provider**, pick the provider you want: **OpenRouter**, **Netra Runtime**, **Sumopod**, **Command Code**, **OpenCode Zen**, **OpenAI Compatible**, or **Claude Compatible**. For the two compatible options, enter the custom API base URL. Select **Deploy Worker**. Firmngin deploys the Worker and manages D1 and R2 in your account.
+    Select a **Model provider**: **OpenRouter**, **Netra Runtime**, **Sumopod**, **Command Code**, **OpenCode Zen**, **OpenAI Compatible**, or **Claude Compatible**. For the two compatible options, enter the provider's API base URL. Select **Deploy Worker**. Firmngin deploys the Worker and manages D1 and R2 in your account.
   </Step>
   <Step title="Add the model key in Cloudflare">
     The next step names the Cloudflare secret to set. Select **Open Cloudflare settings**, open the Worker's **Variables and Secrets**, edit or add the named secret, paste your provider API key, and select **Deploy** in Cloudflare. Firmngin never asks for your provider key and never stores it. Return to Firmngin and select **Check key**.
   </Step>
   <Step title="Wait for the Worker to connect">
-    Once the key is detected, select **Check connection** if needed. When the Worker connects, the chat opens. The deployment view shows the account, model provider, release, status, and subrequests per turn.
+    Once the key is detected, select **Check connection** if needed. When the Worker connects, the chat opens. The deployment view shows the Cloudflare account, model provider, release, and status.
   </Step>
 </Steps>
 
-The Worker keeps your model provider key in Cloudflare. Firmngin deploys the Worker code and manages its D1 database and R2 bucket in your account; chat history stays in your Cloudflare account.
+Enable **R2** in your Cloudflare account before the first deploy. The Worker keeps your model provider key in Cloudflare; Firmngin deploys the Worker code and manages its D1 database and R2 bucket in your account. Chat history stays in your Cloudflare account.
 
 ## Or run a self-hosted server
 
 <Steps>
-  <Step title="Open the self-host setup">
-    On the Always-On Agent page, select **Setup Selfhosted**. Follow the 5 steps: **Worker token**, **Provider**, **Download**, **Start server**, **Connect**.
+  <Step title="Open the self-hosted setup">
+    On the Always-On Agent page, select **Setup Selfhosted**. The wizard has five steps: **Worker token**, **Provider**, **Download**, **Start server**, and **Connect**.
   </Step>
   <Step title="Create a Worker token">
-    Select **Create token** and copy it now; it is shown only once. You can rotate it later, which revokes the old token.
+    Select **Create Worker token** and copy it now; it is shown only once. You can rotate the token later, which revokes the old token.
   </Step>
   <Step title="Choose the model provider">
-    Pick your provider and, if it needs one, the API base URL. Keys are never entered in Firmngin.
+    Pick your provider and, for a compatible provider, its API base URL. The provider key is added on your server, never in Firmngin.
   </Step>
   <Step title="Download the files">
-    Select **Download .env** and **Download docker-compose.yml**. The `.env` contains your Worker token; add the provider key on your server.
+    Select **Download .env** and **Download docker-compose.yml**. The `.env` contains your Worker token and provider name; add the provider key on your server.
   </Step>
   <Step title="Start the server">
-    Put `.env` and `docker-compose.yml` in the same folder and run `docker compose up -d` on your server. No public URL, port, or tunnel is needed; the server connects out to Firmngin.
+    Put `.env` and `docker-compose.yml` in the same folder on your server and run `docker compose up -d`. No public URL, port, or tunnel is needed; the server connects out to Firmngin.
   </Step>
   <Step title="Connect">
-    Firmngin verifies the connection automatically. When the server is active, the page shows it as connected and offers **Authorize** to open the self-hosted agent UI.
+    Firmngin verifies the connection automatically. When the server is active, select **Authorize** to open the self-hosted agent UI.
   </Step>
 </Steps>
 
-The self-hosted agent UI opens at `http://localhost:8787`. Select **Sign in with Firmngin**; then in the Firmngin dashboard review the destination server, workspace, and signed-in account, and select **Allow** to open the chat.
+The self-hosted agent UI opens at `http://localhost:8787`. Select **Sign in with Firmngin**. In the Firmngin dashboard, review the destination server, workspace, and signed-in account, then select **Allow** to open the chat.
 
 <Note>
-  Setup and management live on the **AI Agents → Always-On Agent** page. Changing deployment mode deletes the current deployment, Worker tokens, agents, schedules, and runs for the workspace; see [Change or delete a deployment](#change-or-delete-a-deployment).
+  Changing deployment mode deletes the current deployment, Worker tokens, agents, schedules, and runs for the workspace; see [Change or delete a deployment](#change-or-delete-a-deployment).
 </Note>
 
 ## 2. Create agents
@@ -92,36 +92,35 @@ Inside the Always-On chat, select **New agent**. Enter:
 | **Provider** | The provider your runtime uses |
 | **Model** | Choose from the provider's models, or enter a model ID |
 
-Select **Create and start chat**. You can create more than one agent. Each agent has its own conversation threads listed in the rail.
+Select **Create and start chat**. You can create more than one agent. Each agent appears in the rail with its own conversation threads.
 
 ## Chat, threads, and tasks
 
-- **New chat** starts a thread with an agent. Its first message gives the thread a title.
+- Select a thread in the rail to open it. The rail lists each agent and its threads, and a **New thread** button starts a fresh conversation.
 - Mention a device or entity with `@` in a message to include it in the conversation.
-- The **Tasks** sidebar holds device monitors and follow-up tasks for the open agent. Use **Pause this task** / **Resume this task** to stop or restart one.
-- The **Schedule** sidebar holds recurring runs for the open agent. Select **New schedule** to add one.
-- Scheduled runs and monitor alerts appear in the agent's threads or system thread, so you can read them later without keeping the page open.
+- The **Tasks and Schedule** sidebar holds the open agent's monitors and schedules. On desktop it docks beside the chat; on smaller screens use the **Open tasks** button in the chat header.
+- Scheduled runs and monitor alerts appear in the agent's threads or its **Scheduled runs** thread, so you can read them later.
 
 ## 3. Add device monitors
 
-A monitor tells you when something happens on a device. Create one from chat (ask the agent to tell you when a device goes offline or passes a limit) or from the **Tasks** sidebar with **New task**.
+A monitor tells you when something happens on a device. Create one from chat (ask the agent to tell you when a device goes offline or passes a limit) or from the **Tasks** tab with **New task**.
 
 In the form:
 
 | Field | What it does |
 | --- | --- |
-| **Name** | A short label for the rule |
+| **Name** | A short label for the task |
 | **What you asked for** | Your original instruction, kept for reference |
-| **Type** | **Connection change**, **Unstable connection**, **Value crosses a limit**, **Condition held for a while**, **Offline reminder**, or a workspace source rule when the agent supports one |
+| **Type** | **Connection change**, **Unstable connection**, **Value crosses a limit**, **Condition held for a while**, **Offline reminder**, or a workspace source rule |
 | **Device** | One device, or all devices in scope for a connection rule |
-| **Condition** | The reading to watch, a comparison (`>`, `≥`, `<`, `≤`, `=`, `≠`), and the value |
+| **Condition** | The **Reading** to watch, **Compare** (`Greater than`, `At least`, `Less than`, `At most`, `Equals`, `Does not equal`), and the **Value** |
 | **Add condition** | Add up to 4 conditions on the same device and combine them with **All of these** (AND) or **Any of these** (OR) |
 | **Held for (minutes)** | For a held condition, how long it must stay true |
 | **Remind again every (minutes)** | For an offline reminder, how often to repeat while the device stays offline |
-| **Window** and **Changes** | For an unstable connection, the time window and number of state changes |
-| **Running** | Switches the rule on; a saved paused rule does not check yet |
+| **Window (minutes)** and **Changes** | For an unstable connection, the time window and number of state changes |
+| **Running** | Switches the task on; a saved paused task does not check yet |
 
-Open a task to see its status, pause or resume it, edit it, delete it, or read its **History** of events.
+Open a task to see its status, pause or resume it with **Pause this task** / **Resume this task**, edit it, delete it, or read its **History** of events.
 
 <Note>
   Monitors observe devices and report. They do not send device commands.
@@ -129,47 +128,55 @@ Open a task to see its status, pause or resume it, edit it, delete it, or read i
 
 ## 4. Add schedules
 
-Schedules run an agent on its own. Open the **Schedule** sidebar and select **New schedule**. Enter a **Name**, choose a repeat:
+Schedules run an agent on its own. Open the **Schedule** tab and select **New schedule**. Enter a **Name**, then choose how it repeats:
 
 - **Every day**, **Weekdays (Mon–Fri)**, **Selected days**, **Every week**, **Every N minutes or hours**, or **Once at a date and time**.
-- Under **Advanced: use a cron expression**, enter a 5-field UTC cron expression such as `0 8 * * 1-5`.
+- Or open **Advanced: use a cron expression** and enter a 5-field cron expression such as `0 8 * * 1-5`.
 
-Times follow your profile timezone unless you enter a cron expression. Each schedule has an **Active** switch and shows its next run.
+Times follow your profile timezone; a cron expression runs in UTC. Each schedule has an **Active** switch and shows when it runs next.
 
 ## Agent settings
 
-Open an agent's settings from the gear on its row in the rail.
+Open an agent's settings from the gear on its row in the rail, or **Agent settings** in the chat header.
 
-- **Agent** — change the **Name**, **What should this agent do?**, **Provider**, **Model**, and **Effort**. For **Scheduled replies** and **Task alerts**, choose whether they go to **The chat they were set up in** or to a separate thread. Select **Save changes**.
-- **Tools** — turn paid AI tools on or off, choose the MCP scopes the agent can reach (for example **Read devices**, **Control devices**, **Read automations**, **Read entity logs**, **List agents**, **Schedule itself**, **Run other agents**, **Search knowledge**, **Read device billing**), and, when the provider is OpenRouter, enable **Web search & fetch**. Changes apply to the next run.
-- **Spending** — set an optional total cap on paid AI tool spend for the agent and see what each tool has used.
-- **Access** — create and revoke agent access tokens for running the agent from outside Firmngin, or deploy the Worker. Tokens are shown once.
+- **Agent** — change the **Name**, **What should this agent do?**, **Provider**, **Model**, and **Effort**. For **Scheduled replies** and **Task alerts**, choose whether they go to **The chat they were set up in** or to a separate thread per schedule or task. Select **Save changes**.
+- **Tools** — turn the two paid AI tools on or off (each is off by default and needs enough AI credit for its per-call price), choose the MCP scopes the agent can reach (such as **Read devices**, **Control devices**, **Read automations**, **Read entity logs**, **List agents**, **Schedule itself**, **Run other agents**, **Search knowledge**, or **Read device billing**), and, when the provider is OpenRouter, turn on **Web search & fetch**. Changes apply to the next run.
+- **Spending** — set an optional cap on paid AI tool spend for the agent and review what each tool has used.
+- **Access** — create and revoke access tokens for running the agent from outside Firmngin, and deploy the Worker. Tokens are shown once.
 - **Status** — see the agent ID and configuration revision, or delete the agent.
 
 ## Connect Telegram or Discord
 
-On the deployment view, open the **Connector** tab to chat with your Always-On agents from Telegram or Discord. Select **Add Telegram** or **Add Discord**, then choose the agent, enter the bot token, and the IDs of the people allowed to chat:
+Chat with your Always-On agents from Telegram or Discord. Open the deployment view, choose the **Connector** tab, and select **Add Telegram** or **Add Discord**. The deployment must be connected and an agent enabled.
+
+Enter the **Agent**, a **Connector name**, and the **Bot token**, plus the IDs of the people allowed to chat:
 
 - Telegram: the numeric **Telegram user ID**. Create the bot with `@BotFather` and start a private chat with it.
-- Discord: the **Application public key**, the **Allowed Discord user ID**, and the **Discord channel ID**. Install the bot in a private channel and paste the Interactions Endpoint URL into the Discord Developer Portal.
+- Discord: the **Application public key**, the **Allowed Discord user ID**, and the **Discord channel ID**. Install the bot in a private channel, copy the **Interactions Endpoint URL** into the Discord Developer Portal, and use `/ask` in the channel.
 
-Turn on **Send this agent's scheduled replies here** so scheduled runs can reply in that chat. Select **Connect**. Remove a connector from the same list when you no longer need it.
+Turn on **Send this agent's scheduled replies here** if scheduled runs should also reply in that chat. Select **Connect**. Remove a connector from the same list when you no longer need it.
 
 ## Change or delete a deployment
 
-- **Redeploy** updates the Worker to the current release from the deployment view.
-- The deployment view shows the Cloudflare account, the deployment's status, release, and subrequests per turn.
-- **Delete deployment** removes the Worker and its Firmngin records: agents, Worker tokens, connectors, schedules, runs, and chat records. You cannot undo it. On a self-hosted server, also stop the container.
+- **Manage deployment** opens the deployment view from the chat rail. **Redeploy** updates the Worker to the current release.
+- **Delete deployment** permanently removes the deployment and linked Firmngin records: agents, Worker tokens, connectors, schedules, runs, and chat records. Type `DELETE` to confirm; this cannot be undone. Your D1 database and R2 bucket stay in Cloudflare. On a self-hosted server, also stop the container.
 
 ## Troubleshooting
 
 | What you see | What to check |
 | --- | --- |
-| Worker stays offline after deploy | Confirm the Worker deployed in Cloudflare and the model key was saved; select **Check connection** again. |
-| Setup asks for a key | Confirm you deployed the release and saved the secret the dialog names in Cloudflare, then select **Check key**. |
+| Worker stays offline after deploy | Confirm the Worker deployed in Cloudflare and the model key was saved, then select **Check connection** again. |
+| Setup asks for a key | Confirm you saved the secret the dialog names in Cloudflare, then select **Check key**. |
 | Chat does not open | The Worker must be connected. Open **Manage deployment** to see the deployment status and diagnostics. |
 | A scheduled run does not start | Confirm the schedule is **Active**, the agent is enabled, and the next run time is in the future. |
 | A monitor does not fire | Open the task's **History** and confirm it is running, the device reports the reading, and the condition matches. |
 | The agent is waiting for approval | Approve or confirm the action in the chat; scheduled runs cannot approve actions for you. |
 | A connector does not deliver | Confirm the bot token, allowed user IDs, and bot permissions, and that the connector is listed as connected. |
-| Not enough AI budget | Top up your AI budget from [AI Agents](/ai-agents) and check the **Spending** tab. |
+| Not enough AI credit | Top up your account balance under [Credits and billing](/billing/credits). |
+
+## Related
+
+- [AI Agents](/ai-agents) — the workspace agent and how AI usage is charged
+- [Messaging channels](/channels) — Telegram and Discord channel setup
+- [Automations](/automations) — deterministic device workflows
+- [Credits and billing](/billing/credits) — your USD balance, free allowance, and top-ups

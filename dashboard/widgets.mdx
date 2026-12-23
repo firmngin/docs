@@ -1,0 +1,107 @@
+---
+title: "Dashboard widgets"
+description: "Widget catalogue grouped by purpose, and which device entity types each widget fits"
+---
+
+Widgets are the cards you place on a dashboard. Most read one entity; several can read a group of entities, and control widgets write to a controllable entity. The widget toolbox has a search box and groups the list under **Basic**, **Display**, and **Cards**, plus the layout cards **Grid**, **Horizontal Stack**, and **Vertical Stack**.
+
+## Which entities fit
+
+A widget is bound to a device entity. The entity's value type and pin type decide where it works:
+
+| Entity | Fits |
+| --- | --- |
+| **Number** read-only or output | Charts, gauges, numeric readouts, sliders, thermostat, heatmap, range bar |
+| **Number** `analog_output` with a GPIO pin | **Rotary Knob**, **Arc Slider** |
+| **Boolean** output | Switch, Toggle Button, Toggle Row, Status Row, MCB breakers |
+| **Boolean** input or output | **Activity Timeline**, **Status**, **MCB** |
+| **Enum** output | Segmented Control, Radial Selector |
+| **String** or **Number** output | Text Input, Multiline Text Input |
+| **String** output holding a hex colour | Color Picker, Color Picker RGB, Color Picker RGB (Inline) |
+| Two Number outputs | **Joystick** axes, **Thermostat Arc** reading and target |
+| Number reading plus heating and cooling targets | **Thermostat Range** |
+
+A control widget can write only to an entity whose pin type is `digital_output` or `analog_output`, or a generic entity that has a GPIO pin. Read-only inputs can be displayed but not controlled.
+
+Control widgets disable themselves when the device is offline or the entity is not writable. A write that is sent shows a pending state, then **Awaiting device** until the device reports the applied value. Every control widget uses the same write path, so a value sent while a previous one is still in flight replaces it.
+
+## Controls
+
+| Widget | Fits | Use |
+| --- | --- | --- |
+| **Switch** | Boolean output | Turn one output on or off. |
+| **Toggle Button** | Boolean output | Press to toggle a boolean value. |
+| **Toggle Row** | Boolean output | Compact row of toggles, one per boolean entity. |
+| **MCB** | One or more Boolean entities | Breaker-style panel, one breaker per entity. |
+| **Slider** | Number output | Set a number within its range. |
+| **Fill Slider** | Number `analog_output` | Slider whose fill shows the current value. |
+| **Number Input** | Number output | Type or step a numeric value. |
+| **Text Input** | String or Number output | Send a single text or numeric value. |
+| **Multiline Text Input** | String output | Send multiple lines of text. |
+| **Segmented Control** | Enum output | Pick one enum option. |
+| **Radial Selector** | Enum output | Dial through enum options. |
+| **Rotary Knob** | Number `analog_output` | Turn a numeric value. |
+| **Arc Slider** | Number `analog_output` | Arc-shaped numeric control. |
+| **Thermostat Arc** | Number reading and Number target | Set a target against a current reading. |
+| **Thermostat Range** | Number source plus heating and cooling targets | Set a heating and cooling band. |
+| **Joystick** | Two Number outputs | Send two axis values in one batch. |
+| **Color Picker** / **Color Picker RGB** / **Color Picker RGB (Inline)** | String output (hex colour) | Pick a colour and send its hex value. |
+
+## Readouts and gauges
+
+| Widget | Fits | Use |
+| --- | --- | --- |
+| **Stat Card** | Number | Large value with unit, optional sparkline, and min/max/avg/sum statistics. |
+| **Gauge** | Number | Gauge against the entity's range. |
+| **Radial Gauge** / **Arc Gauge** / **Semi Gauge** | Number | Gauge styles for one number. |
+| **Horizontal Linear Gauge** / **Vertical Linear Gauge** | Number | Linear gauges. |
+| **Range Bar** | Number | Bar with a range and calendar-period aggregate. |
+| **Fluid Bar Tube** / **Fluid Bar Circular** | Number | Fill-level display for a number. |
+| **Battery** | Number | Battery-style level indicator. |
+| **Digital Striped Bar** / **Digital Radial** | Number | Segmented bar and radial readouts. |
+| **7-Segment Display** | Number | Seven-segment style readout. |
+| **Counter** | Number | Rolling counter display. |
+| **Status** | Boolean | Status indicator for a boolean state. |
+| **Label** | Any | One label and value. |
+| **Icon** | Any | Entity icon with its label. |
+| **List** | Several entities | List of entities with current values. |
+| **Table** | Several entities | Table of entities and values. |
+| **Timeline** | Any entity | Paginated list of recent entity changes. |
+| **Activity Timeline** | Boolean | Timeline of on/off periods over time. |
+| **Status Row** | Several entities | Compact row of status values. |
+| **Stepper Row** | Number | Row with minus and plus steps. |
+| **Sensor Status** | Any | Card with icon, value, and time since update. |
+| **Camera** | Image URL value | Card showing an image with the entity name. |
+
+## Charts
+
+| Widget | Fits | Use |
+| --- | --- | --- |
+| **Line Chart** | Number | One value over time with area fill, thresholds, and statistics. |
+| **Multi Line** | Several Number entities | Compare values on one shared axis. |
+| **Bar Chart** | Number | Bucketed bars per interval. |
+| **Stacked Bar Chart** | Several Number entities | Stacked bars per interval. |
+| **Bar Race** | Several Number entities | Animated ranking over time. |
+| **Pie Chart** | Several Number entities or one number | Slice share of numeric values. |
+| **Half Donut** | Several Number entities or one number | Half-donut breakdown. |
+| **Multi Ring Gauge** | Several Number entities | One ring per entity in a card. |
+| **Heatmap** | Number | Intensity grid over a calendar period. |
+
+See [History and charts](/dashboard/history-and-charts) for time windows, aggregation, and chart settings.
+
+## Layout and custom widgets
+
+| Widget | Use |
+| --- | --- |
+| **Grid** | Place child cards in a configurable column grid. |
+| **Horizontal Stack** / **Vertical Stack** | Place child cards side by side or top to bottom. |
+| **Map** | Show device locations on a map with entity values. |
+| **Custom Card** | Compose a card from expressions over entity values and theme colours. |
+| **Flow Diagram** | Draw a node diagram with entity values inside it. |
+| **Canvas** | Freeform drawing with text, shapes, and entity bindings. |
+
+## Related
+
+- [Dashboard overview](/dashboard/overview)
+- [History and charts](/dashboard/history-and-charts)
+- [Devices](/devices)

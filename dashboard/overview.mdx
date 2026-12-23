@@ -1,0 +1,96 @@
+---
+title: "Dashboard overview"
+description: "Open, organise, and display dashboards: tabs, display settings, themes, layouts, and time filters"
+---
+
+Dashboards are the visual surface of your workspace. Open **Dashboards** in the sidebar to see every dashboard tab in the current workspace. Each tab holds a layout of cards bound to device entities, plus its own name, icon, sidebar group, display mode, theme, and default time filter.
+
+## Tabs and settings
+
+| Control | Use |
+| --- | --- |
+| **Setup Dashboard** | Create the first dashboard in an empty workspace. |
+| **+** on the tab bar | Open **Create Dashboard** with **Name**, **Icon**, **Group**, and **Display Mode**. |
+| **Display Mode** | **Icon + label**, **Label only**, or **Icon only** in the dashboard tab bar. |
+| **Group** | Group dashboards in the sidebar, for example `Rooms` or `Energy`. |
+| **Dashboard settings** | Toolbar menu with **Manage dashboards** to rename or drag-reorder tabs. |
+
+The **Search dashboards** box filters tabs by name. Select **Dashboard Tab Settings** on a tab to change its name, icon, group, or display mode.
+
+## Editing a dashboard
+
+Select **Edit** in the toolbar to enter edit mode.
+
+- Drag widgets from the toolbox, or select **Add Widgets** on an empty dashboard.
+- Drag, resize, and arrange cards on the grid.
+- Select a card to change its title, settings, and bound entities.
+- Select **Save Changes** to store the layout. A dirty edit asks **Discard** or **Keep editing**.
+
+Outside edit mode, **Fullscreen** hides the workspace shell around the dashboard.
+
+## Display settings
+
+Open **Dashboard settings** for the view options:
+
+| Setting | Effect |
+| --- | --- |
+| **Label** | Show widget labels. |
+| **Time filter** | Show the dashboard time-filter bar. |
+| **Grid** | Show grid lines on the dashboard. |
+| **Touch mode** | Enlarge controls for touch screens. |
+| **Font** | **Default**, **Mono**, or **PF Din** for widgets. |
+| **Mono font** | Font used when **Mono** is selected. |
+| **Shadow** | Card shadow spread. |
+| **Corner radius** | Card corner radius. |
+| **Fill chart gaps** | Join chart gaps instead of leaving a gap. |
+| **History button** | Show each widget's history button **Always**, on **Hover**, or **Hide**. |
+
+## Theme
+
+**Dashboard theme** stores colours and typography per dashboard. Start from a preset, then override what you need:
+
+- **Appearance**: **Follow app**, **Light**, or **Dark**, and whether built-in widgets use the accent colour.
+- **Colors**: accent, background, card, card inner, border, text, muted text, card title, track, success, warning, danger, info.
+- **Cards**: corner radius, border width, and shadow.
+- **Typography**: font, card title size, weight, case, spacing, and number weight.
+
+Presets are **Platform**, **Midnight Gold**, **Graphite**, **Paper**, **Glass Blue**, **Terminal**, and **Soft Light**. **Save theme** stores changes; **Reset** removes your overrides. Custom Card widgets can use theme colours by name, such as `accent`, `surface`, `border`, and `text`.
+
+## Layout
+
+A dashboard layout is a grid of cards. Use the toolbox to add widgets or layout cards: **Grid**, **Horizontal Stack**, and **Vertical Stack**. Each card stores its widget type, settings, bound entity, and position.
+
+- **Grid** places child cards in a configurable column grid.
+- **Horizontal Stack** and **Vertical Stack** place child cards side by side or top to bottom.
+- Cards can bind one entity or several related entities, for example a **MCB** card that controls multiple breakers.
+
+The dashboard stores a desktop layout and, when saved from a phone-width screen, a separate phone layout in the same record. Editing on one surface keeps the other surface's layout untouched.
+
+## Phone layout
+
+The editor switches to the phone layout below 768 px viewport width, and the share viewer does the same.
+
+- A dashboard with no phone layout renders the empty state on phones. Desktop cards never appear on the phone surface as a fallback.
+- The phone layout is saved from a phone-width viewport while editing. Save from desktop keeps the phone branch as it was.
+- Phone widgets subscribe only to the entities the phone layout renders. A widget exists on the surface that renders it.
+
+## Time filter
+
+The dashboard time filter applies to every chart widget that follows the dashboard default.
+
+| Control | Use |
+| --- | --- |
+| **Realtime** | **Last** with a look-back, or **Relative** calendar period. |
+| **History** | **Last**, **Range** with a start and end picker, or **Relative** calendar period. |
+| **Aggregation** | **Average**, **Minimum**, **Maximum**, **Last value**, or **Sum**. |
+| **Group data by** | Bucket size from **Auto** to **1 day**. |
+| **Use as dashboard default** | Apply the filter and store it as this dashboard's default. |
+| **Reset to default** | Return the filter to the stored default. |
+
+Quick shortcuts in the bar are **Live 30m**, **1h**, **6h**, **1d**, and **1w**. Individual chart widgets can follow the dashboard filter or override it with their own **Time window**. See [History and charts](/dashboard/history-and-charts).
+
+## Related
+
+- [Widgets](/dashboard/widgets)
+- [History and charts](/dashboard/history-and-charts)
+- [Sharing a dashboard](/dashboard/sharing)
