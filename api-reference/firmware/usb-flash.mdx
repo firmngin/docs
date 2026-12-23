@@ -1,0 +1,96 @@
+---
+title: "Record a USB flash"
+description: "Log a firmware install done over USB and report whether the device booted"
+---
+
+Scope: `firmware:deploy`
+
+When your own tool flashes a registered device over USB, use these endpoints to keep the device's firmware state correct in Firmngin. They only record the flash. Your tool writes the firmware to the board.
+
+<Note>
+  Building a flasher for technicians or customers? Use the [Flash via Third-Party API](/api-reference/local-flash) instead. It adds single-use download tickets and separate installation access.
+</Note>
+
+## 1. Create the record
+
+Send this before you flash:
+
+```text
+POST /api/v1/firmware-deployments
+Content-Type: application/json
+```
+
+```json
+{
+  "firmware_id": "1f0c0e2a-...",
+  "device_secret_id": "<DEVICE_SECRET_ID>"
+}
+```
+
+Both fields are required. The build must be active, signed, and made for the device's board and model.
+
+Returns `201`. Keep `data.id` for the next step:
+
+```json
+{
+  "data": {
+    "id": "9c41...",
+    "firmware_id": "1f0c0e2a-...",
+    "device_id": "8f0c...",
+    "status": "pending",
+    "source": "desktop",
+    "created_at": "2026-10-28T09:12:03Z"
+  }
+}
+```
+
+The response also contains the full `firmware` and `device` records.
+
+## 2. Report the boot result
+
+After the device restarts, send what it reported:
+
+```text
+POST /api/v1/firmware-deployments/{id}/boot-report
+Content-Type: application/json
+```
+
+```json
+{
+  "result": "success",
+  "reported_version": "1.4.0"
+}
+```
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `result` | Yes | `success` or `boot_failed`. |
+| `reported_version` | No | Version the device printed after boot. Updates the version shown for the device. |
+
+`success` sets the record to `completed` and `boot_failed` sets it to `failed`. The result also updates the device's last boot status. Each record accepts one report.
+
+<Warning>
+  Report the result you read from the device. A wrong `success` makes Firmngin show a version the device is not running.
+</Warning>
+
+## Rate limits
+
+Each endpoint allows 60 requests per minute per key owner. Both together allow 60 requests per minute per client IP.
+
+## Errors
+
+| Status | Error | When |
+| --- | --- | --- |
+| `400` | `INVALID_INPUT` | The body or an ID is not valid, or `result` is not one of the two values. |
+| `400` | `MISSING_REQUIRED_FIELD` | `device_secret_id` is missing. |
+| `401` | `INVALID_TOKEN` | The key is invalid, expired, or revoked. |
+| `403` | `FORBIDDEN` | The key lacks `firmware:deploy`. |
+| `404` | `RESOURCE_NOT_FOUND` | The firmware, device, or record is not in your workspace, or the key is not bound to that artifact code. |
+| `409` | `INVALID_STATE` | The build is inactive, unsigned, a master fleet build, for another board, or below the device's security version. Also when the record already has a final result. |
+| `429` | `QUOTA_EXCEEDED` | Too many requests. |
+| `503` | `SERVICE_UNAVAILABLE` | The OTA service or rate limiter is unavailable. |
+
+## Related
+
+- [Check for a firmware update](/api-reference/firmware/check-update)
+- [Firmware update history](/api-reference/devices/history#firmware-update-history)

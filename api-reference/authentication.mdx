@@ -31,11 +31,11 @@ A key belongs to one workspace and can only reach devices in that workspace. Rev
 | `devices:control` | Device control | [Send device commands](/api-reference/devices/commands) and read device state |
 | `entities:read` | Entity history | [Entity state history](/api-reference/devices/history#entity-state-history) |
 | `locations:read` | Device location | [Location history](/api-reference/devices/history#location-history) |
-| `ota:read` | Firmware update history | [Update history](/api-reference/devices/history#firmware-update-history), [latest artifacts](/api-reference/firmware/latest-artifacts), and the [local flash API](/api-reference/local-flash) |
+| `ota:read` | Firmware update history | [Update history](/api-reference/devices/history#firmware-update-history), [latest artifacts](/api-reference/firmware/latest-artifacts), [update checks](/api-reference/firmware/check-update), and the [local flash API](/api-reference/local-flash) |
 | `alarms:read` | Alarms | [Alarm rules and events](/api-reference/devices/alarms) |
 | `devices:inventory` | Device inventory | [Device ownership](/api-reference/devices/ownership) |
 | `devices:provision` | Device provisioning | [Provisioning](/api-reference/devices/provisioning) and [firmware lookup](/api-reference/firmware/lookup) |
-| `firmware:deploy` | Firmware OTA | [Firmware upload](/api-reference/firmware/upload) |
+| `firmware:deploy` | Firmware OTA | [Firmware upload](/api-reference/firmware/upload) and [USB flash records](/api-reference/firmware/usb-flash) |
 
 Give each key only the scopes it needs. Every request is checked against the key's scopes; a valid key that lacks the required scope gets `403` with error `FORBIDDEN` and an `insufficient_scope` challenge in `WWW-Authenticate`. A missing, invalid, revoked, or expired key gets `401` with error `INVALID_TOKEN`.
 

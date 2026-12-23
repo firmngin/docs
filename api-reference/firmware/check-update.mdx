@@ -1,0 +1,94 @@
+---
+title: "Check for a firmware update"
+description: "Find the newest firmware for a board and read the history of one build"
+---
+
+Scope: `ota:read`
+
+Use these endpoints in a desktop flasher or service tool to decide which build a device should get, and to see where a build has been installed.
+
+## Find the newest build
+
+```text
+GET /api/v1/firmwares/latest
+```
+
+| Parameter | Description |
+| --- | --- |
+| `target_board`, `target_model` | Hardware target. Both are required unless you send `device_secret_id`. |
+| `device_secret_id` | Device **Secret ID**. Fills in the board and model registered for that device when you leave them out. |
+| `current_version` | Version the device runs now. Only newer builds are returned. |
+
+```bash
+curl "https://api.firmngin.dev/api/v1/firmwares/latest?target_board=esp32&target_model=devkit&current_version=1.3.0" \
+  -H "Authorization: Bearer $FIRMNGIN_API_TOKEN"
+```
+
+```json
+{
+  "data": {
+    "firmware_id": "1f0c0e2a-...",
+    "version": "1.4.0",
+    "target_board": "esp32",
+    "target_model": "devkit",
+    "file_size": 1048576,
+    "sha256": "3b7e...",
+    "download_url": "/api/v1/firmware-artifacts/1f0c0e2a-.../download",
+    "release_notes": "Fix sensor calibration",
+    "artifact_code": "kata-harimau",
+    "revision": 3,
+    "unique_code": "kata-harimau-003"
+  }
+}
+```
+
+When there is nothing to install, the request still returns `200`, with `data` set to `null`:
+
+```json
+{
+  "data": null,
+  "message": "no update available"
+}
+```
+
+Inactive, unsigned, and master fleet builds are never returned. When you send `device_secret_id`, a build that the device last failed to boot is skipped too.
+
+Download the file from `download_url` with the same key. See [Download the binary](/api-reference/firmware/latest-artifacts#download-the-binary).
+
+## Read the history of a build
+
+```text
+GET /api/v1/firmwares/{firmware_id}/history
+```
+
+`page` starts at 1. `limit` defaults to 20, up to 100.
+
+The response contains the firmware record in `data.firmware` and a timeline in `data.events`. `total` counts deployments, not events.
+
+| Event `type` | Meaning |
+| --- | --- |
+| `revision_created` | The build was added. Included on every page. |
+| `deployment_created` | The build was sent to a device. `status` is the deployment status. |
+| `boot_report` | The device's boot result was recorded. `status` is `success` or `boot_failed`. |
+
+Deployment and boot events also carry `deployment_id`, `device_id`, and `device_name`. A boot event includes `reported_version` when one was sent.
+
+## Rate limits
+
+`/firmwares/latest` allows 60 requests per minute per key owner. All `/api/v1/firmwares` reads together allow 120 requests per minute per client IP.
+
+## Errors
+
+| Status | Error | When |
+| --- | --- | --- |
+| `400` | `INVALID_INPUT` | The board or model is missing and could not be read from the device, or `firmware_id` is not a UUID. |
+| `401` | `INVALID_TOKEN` | The key is invalid, expired, or revoked. |
+| `403` | `FORBIDDEN` | The key lacks `ota:read`. |
+| `404` | `RESOURCE_NOT_FOUND` | History only: the build is not in your workspace, or the key is not bound to its artifact code. |
+| `429` | `QUOTA_EXCEEDED` | Too many requests. |
+| `503` | `SERVICE_UNAVAILABLE` | The OTA service or rate limiter is unavailable. |
+
+## Related
+
+- [Latest firmware artifacts](/api-reference/firmware/latest-artifacts)
+- [Record a USB flash](/api-reference/firmware/usb-flash)
