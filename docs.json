@@ -216,6 +216,8 @@
               "api-reference/firmware/lookup",
               "api-reference/firmware-pipeline-runs",
               "api-reference/firmware/latest-artifacts",
+              "api-reference/firmware/check-update",
+              "api-reference/firmware/usb-flash",
               "api-reference/local-flash",
               "api-reference/flash-enrollment"
             ]

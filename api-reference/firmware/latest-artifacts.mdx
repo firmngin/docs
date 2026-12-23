@@ -88,7 +88,7 @@ Returns one object in `data`, or `404` when the family has no active revision in
 GET /api/v1/firmware-artifacts/{firmware_id}/download
 ```
 
-Use the same token. The response sets `X-Firmware-Version`, `X-Firmware-Unique-Code` and `X-Firmware-Sha256`; compare `X-Firmware-Sha256` with the downloaded bytes before flashing. A stream that completes counts toward your plan's OTA download usage.
+Use the same token. The response sets `X-Firmware-Version`, `X-Firmware-Unique-Code` and `X-Firmware-Sha256`; compare `X-Firmware-Sha256` with the downloaded bytes before flashing.
 
 ## Rate limits
 
