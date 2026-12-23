@@ -5,8 +5,6 @@ description: "Charge customers for device use: public pages, orders, payments, a
 
 Device Billing turns connected devices into paid services. A merchant can publish a public page, sell prepaid services, meter postpaid usage, accept invoice or QR payments, withdraw settled balance through payouts, and review orders, sessions, revenue, and device-level logs.
 
-\[image:Device Billing dashboard with revenue, orders, sessions, and merchant public page status\]
-
 <Note>
   Device Billing is currently available for Indonesia-focused payment flows. Available payment methods depend on the channels enabled for your merchant.
 </Note>
@@ -119,11 +117,18 @@ sequenceDiagram
     Firmngin->>Merchant: Confirm payment
 ```
 
-## Plan limits
+## When a merchant cannot take orders
 
-When your workspace exhausts the message quota on its active plan, Firmngin automatically disables the merchant. While the merchant is disabled, it cannot receive new orders.
+A merchant stops accepting new orders when:
 
-Upgrade your plan to restore merchant availability and continue accepting orders.
+- Its workspace is read-only, for example because device rent is unpaid. See [Credits and billing](/billing/credits).
+- The merchant is suspended or dormant. The dashboard shows the status and the reason.
+
+Existing orders and the merchant balance stay as they are. Top up the balance or resolve the merchant status to accept orders again.
+
+## Merchant allowance
+
+Each account includes a free number of Device Billing merchant profiles for each mode (test and live). Creating more than the allowance is refused until you remove an unused merchant. The current allowance is shown on the [Pricing page](https://firmngin.dev/pricing).
 
 ## Main objects
 

@@ -10,7 +10,7 @@ This guide uses a **desktop app** as the running example. The desktop app is onl
 Web apps can use the same API through a backend or a local agent. A browser cannot flash a device by itself. See [Client patterns](/local-flash/client-patterns) for native, backend, and local-agent flows.
 
 <Note>
-  Local flash is different from cloud OTA. Cloud OTA pushes an update through Firmngin and the device pulls it over MQTT. Local flash is for devices that are physically connected to the app.
+  Local flash is different from cloud OTA. Cloud OTA runs a rollout from the dashboard; the device receives a trigger and downloads the update from Firmngin. Local flash is for devices that are physically connected to the app.
 </Note>
 
 ## Authentication modes
@@ -41,7 +41,7 @@ sequenceDiagram
   API-->>App: firmware.bin + X-Firmware-Sha256 + X-Firmware-Signature
   App->>App: Verify SHA-256 and signature
   App->>Device: Flash over USB or serial
-  Device->>Device: Verify signature at boot
+  Device->>Device: Install and boot the new firmware
   App->>API: POST /flash/sessions/{id}/report
 ```
 
@@ -69,7 +69,7 @@ Leave **Artifact codes** empty in the dashboard to allow every artifact code in 
 
 | Requirement | Details |
 | --- | --- |
-| Workspace API key | Scope **Firmware update history** (`ota:read`). Create it in **Dashboard → Integrations → Generate Token**. |
+| Workspace API key | Scope **Firmware update history** (`ota:read`). Create it in **Dashboard → Integrations → Create API key**. |
 | Signed firmware | The artifact must have a signature. Unsigned artifacts are rejected by the API. |
 | Client | Any HTTP client that can reach the API. |
 | Device connection | USB or serial access on the machine running the flasher. |

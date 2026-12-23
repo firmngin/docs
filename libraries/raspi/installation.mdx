@@ -15,7 +15,7 @@ From Git:
 pip install git+https://github.com/firmngin/firmngin-sdk-python.git
 ```
 
-### Optional: image upload
+### Optional: image upload and kiosk checkout
 
 ```bash
 pip install firmngin[http]
@@ -25,13 +25,16 @@ pip install firmngin[http]
 
 | Package | Required | Purpose |
 | --- | --- | --- |
-| `aiomqtt` | Yes | MQTT client |
-| `cryptography` | Yes | TLS + AES-GCM E2EE |
-| `httpx` | No (`[http]` extra) | Image upload |
+| `httpx` | No (`[http]` extra) | Image upload and kiosk checkout |
 
 ## Device credentials
 
 Download `keys.json` from the device dashboard and place it next to your script.
+
+1. Open **Devices → Device Registry** and select the device.
+2. Open the **Secrets** tab.
+3. In the **Keys (keys.json)** card, click **Download File**.
+4. Place the downloaded `keys.json` next to your script.
 
 ```python
 from firmngin import ClientConfig

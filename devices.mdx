@@ -1,18 +1,18 @@
 ---
 title: "Devices"
-description: "Device identity, availability, entities, logs, and dashboard monitoring"
+description: "Device identity, platforms, availability, entities, logs, and dashboard monitoring"
 ---
 
-Devices are the primary runtime unit in firmngin. A device has credentials, protocol metadata, entity values, availability, logs, dashboards, map metadata, firmware state, and optional Device Billing settings.
+Devices are the primary runtime unit in firmngin. A device has credentials, a platform, entity values, availability, logs, dashboards, map metadata, firmware state, and optional Device Billing settings.
 
-[image:device detail screen with availability, credentials, entities, and logs]
+Open **Devices → Device Registry** to see every device in the workspace. The list shows each device's icon, route badge, firmware version, status, and last seen time. Select a device to open its detail page, which has tabs for Overview, Entities, AI Usage, Alarms, Entities Log, Location Logs, OTA Logs, and Secrets.
 
 ## Device lifecycle
 
-1. Create a device in a workspace.
-2. Generate or copy device credentials.
-3. Configure firmware with the credentials.
-4. Publish entity values and receive commands.
+1. Create a device in a workspace. You can create one manually, from a template, or as a bulk batch.
+2. Copy the device credentials or download its identity file.
+3. Set up firmware with those credentials.
+4. Push entity values and receive commands.
 5. Monitor the device from the dashboard.
 
 ## Device identity
@@ -20,30 +20,76 @@ Devices are the primary runtime unit in firmngin. A device has credentials, prot
 | Field | Use |
 | --- | --- |
 | Device ID | Permanent identifier used in the API and dashboard. |
-| Secret ID | Device-facing identifier when the firmware protocol uses a separate public credential handle. |
+| Secret ID | Device-facing identifier used in device credentials. |
 | Secret key | Private credential for device authentication. Never expose it in docs, screenshots, or browser logs. |
 | Display name | Human-readable name shown in dashboards and public pages when allowed. |
+| Icon | Optional image shown on device cards and the device sidebar. |
+| Device type | **Generic**, **Gateway**, or **Sub Devices** (route target). See [Gateway devices](/devices/gateway). |
+
+## Platforms
+
+When you add a device, choose one platform:
+
+| Platform | Best for | Default board model |
+| --- | --- | --- |
+| **Arduino** | ESP32 boards running Arduino firmware. | `esp32:esp32:esp32` |
+| **ESP-IDF** | ESP32 boards running pure ESP-IDF firmware. | `esp32:esp32:esp32` |
+| **Python** | Generic Linux boards such as Raspberry Pi. | `generic-python` |
+
+**Gateway** and **Sub Devices** routing is available on Arduino and ESP-IDF. Python devices connect directly as Generic devices.
 
 ## Entities
 
-Entities represent values or controls on a device. Examples:
+Entities represent values or controls on a device. Each entity has a key, name, type, and optional GPIO pin, pin type, value type, unit, range, prefix, suffix, default value, icon, and description.
+
+An entity is one of these types:
+
+| Type | Use |
+| --- | --- |
+| **Virtual GPIO** | A value or control tied to a GPIO pin or a virtual key. Value types are Boolean, Enum, Number, or String. |
+| **Binary (Image)** | A binary payload such as an uploaded image. |
+| **Audio** | An audio output stream for that device. |
+
+Examples:
 
 - Sensor readings: `temperature`, `humidity`, `voltage`.
 - Actuator state: `relay`, `fan`, `door_lock`.
 - Operational state: `mode`, `battery`, `fault_code`.
 
-Use stable entity keys. Renaming entity keys can break dashboards, automations, map rules, and public pages that reference the old key.
+Pin type tells the platform which way data flows. Outputs, such as relays or dimmers, can be controlled. Inputs, such as sensors or states, are read-only.
+
+For an output entity, open **Advanced** in the entity form to set **Continue last state after restart**. When enabled, the device restarts and continues its last reported state instead of its default value. Takes effect the next time the device powers on. Turn it off when the output must start from its default value.
+
+Use stable entity keys. Renaming a key can break dashboards, automations, map rules, and public pages that reference the old key.
 
 ## Availability
 
-Availability shows the latest reliable connection status for a device.
+Availability shows the effective connection status for a device.
 
 | State | Meaning |
 | --- | --- |
 | `unknown` | Firmngin has not received a reliable connection signal for this device yet. |
-| `online` | The device is currently connected. |
-| `offline` | The device is currently disconnected. |
+| `online` | The device is connected. |
+| `offline` | The device is disconnected or its connection cannot be confirmed. |
+
+A Gateway keeps its own availability. A Sub Device's availability is effective through its Gateway: if the Gateway is offline, the Sub Device shows offline with the reason **Gateway disconnected**. After a Gateway reconnects, a Sub Device stays offline with **Waiting for sensor status** until the Gateway reports the sensor online again. An Unassigned Sub Device shows **Unassigned**.
 
 <Warning>
   A device shows as online only while it is actually connected, not just because it was registered or sent data earlier.
 </Warning>
+
+## Dashboard tools
+
+- **Map View** shows device locations on a map with altitude and speed tracks.
+- **Hide locations** and the location tree filter the list by location. See [Locations](/devices/locations).
+- **Edit Device** lets you rename the device, change its protocols, and edit its route when it is a Sub Device.
+- Select **Terminal** on a device detail page to follow its live debug log. See [Debug terminal](/devices/debug).
+
+## Related
+
+- [Device Templates](/device-templates)
+- [Gateway devices](/devices/gateway)
+- [Device health](/devices/health)
+- [Locations](/devices/locations)
+- [Bulk create devices](/devices/bulk-create)
+- [Device rent](/device-rent)

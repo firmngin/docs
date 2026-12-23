@@ -5,31 +5,31 @@ description: "Firmware rollout rules attached to device templates"
 
 A device template can include one **Firmware OTA policy**. When compatible firmware is published, the policy defines how rollout is scheduled, gated, and expanded across the fleet.
 
-Policies are versioned with the template contract. Changing rollout rules publishes a new policy version.
+Policies are versioned. Each change creates a new policy version; templates and campaigns can pin a version.
 
 ## Firmware selection
 
 | Mode | Behavior |
 | --- | --- |
-| Latest compatible | Use the newest firmware artifact that matches the template board/model. |
-| Fixed firmware | Pin a specific artifact ID. |
+| Latest compatible (`latest_compatible`) | Use the newest eligible firmware artifact that matches the template target board and model. |
+| Fixed firmware (`fixed`) | Pin a specific firmware artifact by ID. |
 
 ## Schedule types
 
 | Type | Behavior |
 | --- | --- |
-| Immediate | Start rollout after publish (subject to approval and gates). |
-| User-defined datetime | Rollout waits until the scheduled time you set on deploy. |
-| Maintenance window | Rollout runs only inside the configured daily window and timezone. |
+| Immediate | Starts as soon as matching firmware is published (subject to approval and gates). |
+| User-defined datetime | Waits for the start time you set. Automatic policy triggers skip this schedule type until you deploy manually. |
+| Maintenance window | Starts only inside the configured days and window in the policy timezone. When a window has passed, the next eligible window is scheduled. |
 
 ## Rollout strategy
 
 | Field | Description |
 | --- | --- |
 | `rollout_strategy` | `all_at_once`, `canary`, or `staged_expand`. |
-| `canary_percent` | Target percent for canary strategy (default 1%). |
+| `canary_percent` | Target percent for the canary stage (1–100). |
 | `expand_percentages` | Ordered stages for `staged_expand` (for example `[1, 10, 25, 50, 100]`). |
-| `max_devices_per_batch` | **Wave size** — devices per wave, not the total fleet cap. |
+| `max_devices_per_batch` | **Wave size** — devices per wave, not the total fleet cap (1–100 in the template policy form). |
 
 <Note>
   `max_devices_per_batch` controls how many devices are triggered per wave. The rollout plan continues with additional waves until the full eligible fleet is processed.
@@ -39,10 +39,10 @@ Policies are versioned with the template contract. Changing rollout rules publis
 
 | Field | Description |
 | --- | --- |
-| `approval_required` | Rollout stays in **Pending approval** until a workspace owner approves (creator cannot self-approve). |
-| `min_success_percent` | Minimum success rate required before advancing to the next stage. |
-| `min_observation_minutes` | Wait time after a wave completes before starting the next stage. |
-| `max_failure_percent` | Abort rollout when fleet failure rate exceeds this threshold. |
+| `approval_required` | Rollout stays in **Pending approval** until a workspace owner approves (the creator cannot self-approve). |
+| `min_success_percent` | Minimum success rate required before advancing to the next stage (0–100). |
+| `min_observation_minutes` | Wait time after a wave completes before starting the next stage (0–1440). |
+| `max_failure_percent` | Pause or stop rollout when the failure rate reaches this threshold (0–100). |
 | `retry_limit` | Automatic retries per device on OTA failure. |
 
 ## Example: conservative production policy
@@ -55,8 +55,16 @@ Policies are versioned with the template contract. Changing rollout rules publis
 
 ## Where to configure
 
-1. Open **Device templates** and edit the template.
-2. Attach or update **Firmware OTA policy** in the template editor.
-3. Publish a new template version when contract or policy rules change.
+1. Open **Dashboard → Device Templates** and create or edit a template.
+2. In the **Firmware OTA policy** section, click **Add Policy**.
+3. Set the fields in the **Firmware OTA Policy** drawer:
+   - **Policy name** and **Description**
+   - **Firmware selection** (`Latest compatible firmware`)
+   - **Deploy timing** (`Scheduled by day and time` or `Immediate after firmware publish`)
+   - **Timezone**, **Max devices per batch**
+   - For a maintenance window: **Deploy days**, **Window start**, **Window end**
+4. Publish the template version.
 
-See also [Device templates](/device-templates) and [Fleet rollout](/firmware-fleet-rollout).
+Rollout strategy, canary/expand percents, approval, observation, and gate fields can be set through the OTA policy API or overridden per phase in the **Campaigns** tab (Beta). Policies created in the template form use `all_at_once` strategy, approval off, and retry limit 0.
+
+See also [Device templates](/device-templates), [Fleet rollout](/firmware-fleet-rollout), and [Workflow control](/firmware-workflow-control).

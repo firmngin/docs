@@ -1,13 +1,11 @@
 ---
 title: "Device Templates"
-description: "Reusable device contracts for hardware, entities, protocols, and rollout rules"
+description: "Reusable device contracts for hardware, entities, protocols, public sharing, and rollout rules"
 ---
 
-Device templates are reusable blueprints for a type of device. A template explains what a device is expected to look like in Firmngin: its board type, connection options, data points, controls, and optional firmware rollout rules.
+Device templates are reusable blueprints for a type of device. A template explains what a device is expected to look like in Firmngin: its platform, board model, device type, optional icon, connection options, data points, controls, and optional firmware rollout rules.
 
-Instead of setting up the same structure one device at a time, create one template and assign it to devices that follow the same pattern.
-
-[image:device template list with search, assignment filter, version badge, and device count]
+Instead of setting up the same structure one device at a time, create one template, assign it to devices that follow the same pattern, or create a batch of devices from it.
 
 ## What templates are for
 
@@ -15,13 +13,14 @@ Device templates are useful when you want many devices to behave consistently. T
 
 | Use case | How templates help |
 | --- | --- |
-| Standardize device setup | Keep board, model, connection options, and basic structure consistent across many devices. |
+| Standardize device setup | Keep platform, board, model, device type, and protocols consistent across many devices. |
 | Define device data | Describe which values a device can report, such as temperature, battery, relay state, usage count, or signal level. |
 | Define device controls | Describe which actions a device can receive, such as turning a relay on or off, changing a mode, or resetting a counter. |
 | Prepare dashboards | Make it easier to build dashboards because devices using the same template expose the same expected data points. |
 | Prepare automations | Make automation setup clearer because matching devices have predictable data and control names. |
 | Manage firmware rollout | Attach rollout rules so firmware updates for the same device type can be handled in a controlled way. |
 | Review device groups | See which templates are already assigned to devices and how many devices use each template. |
+| Share or reuse a device type | Publish a template publicly so other workspaces can browse its README and fork it. |
 
 ## When to use templates
 
@@ -35,37 +34,29 @@ Use device templates when:
 
 Do not use a template just to rename one device. Templates are more useful when they describe a reusable device type.
 
-## Example uses
-
-You can use device templates for:
-
-- Temperature or cold-chain sensors that always report temperature, humidity, battery, and signal quality.
-- Smart relays that expose relay state, active mode, and power usage.
-- Vending or paid-service devices that share the same control and usage data.
-- Environmental monitoring devices with the same sensor layout across many locations.
-- Field devices that should receive firmware updates only during a selected maintenance window.
-
 ## Template list
 
-The Device Templates page shows the workspace template registry. From this page, you can:
+Open **Devices → Device Templates**. From this page, you can:
 
-- Search templates by name.
-- Filter templates by whether they are assigned to devices.
+- Search device templates.
+- Filter templates by device assignment (**All templates**, **Assigned to devices**, **No assigned devices**).
 - Open template details.
-- Edit template identity.
-- Delete a template when it is safe to remove.
-- See the current version, revision, assigned device count, and last updated time.
+- Browse public templates published by other workspaces.
+- Create a new template.
+- Open the action menu on a template: **View details**, **Create devices**, **Edit**, **Edit details**, and **Delete**.
 
-[image:device template detail drawer showing overview, entity contract, copy key, and Arduino example]
+Each template card shows its name, description, **Public** or **Private** tag, version (`v1`, `v2`, ...), revision, and custom entity count. Filtering from the Device Registry also shows templates assigned to devices.
 
 ## What a template contains
 
 | Section | What it defines |
 | --- | --- |
 | Identity | Template name and description. |
-| Board and runtime | Board family and board model, such as ESP32 options. |
+| Platform and runtime | Platform (`Arduino`, `ESP-IDF`, or `Python`), board family, and board model. |
+| Device icon | Optional image shown on devices created from the template. |
+| Device type | **Generic**, **Gateway**, or **Sub Devices**. Gateway and Sub Devices are available on Arduino and ESP-IDF only. |
 | Protocols | Connectivity features selected for this device type. |
-| Entity contract | Entity keys, names, value types, units, ranges, icons, and descriptions. |
+| Entity contract | Entity keys, names, value types, units, ranges, icons, pins, and descriptions. |
 | Firmware OTA policy | Optional rollout rule for firmware published for devices using this template. |
 
 The entity contract is the most important part. It tells firmware developers and dashboard users which values a device should send or receive.
@@ -75,13 +66,13 @@ The entity contract is the most important part. It tells firmware developers and
 Templates can include custom entities for telemetry, state, controls, or device-specific values. Each custom entity can define:
 
 - Name and key.
-- Entity type.
-- Value type, such as boolean, enum, number, or string.
+- Entity type: **Virtual GPIO**, **Binary**, or **Audio**.
+- Value type, such as **Boolean**, **Enum**, **Number**, or **String**.
 - GPIO pin and pin type when relevant.
 - Default value, range, unit, prefix, suffix, and icon.
 - Description for the people configuring or maintaining the device.
 
-Selected protocols can also generate protocol entities automatically. Avoid creating a custom entity with the same key as a generated protocol entity.
+Selected protocols also generate protocol entities automatically. Avoid creating a custom entity with the same key as a generated protocol entity.
 
 <Note>
   Keep entity keys stable. Renaming an entity key can affect dashboards, automations, firmware examples, and monitoring that already use the old key.
@@ -89,9 +80,54 @@ Selected protocols can also generate protocol entities automatically. Avoid crea
 
 ## Versions and edits
 
-Creating a template starts with version 1. Editing the hardware or entity contract publishes a new immutable template version. This helps existing device definitions stay understandable over time.
+Creating a template starts with version 1. Use **Edit** to change the hardware, device type, protocols, entity contract, or OTA policy — saving there publishes a new immutable template version and the header shows **Publish Version**.
 
-Simple identity edits, such as name or description, can be changed from the template list. Contract changes should be treated as a new version.
+Use **Edit details** for identity and sharing fields: **Template name**, **Description**, **Visibility**, **Category**, and **Repository URL**. These edits do not publish a new version.
+
+## Public sharing
+
+A template is **Private** by default. Set **Visibility** to **Public** to share it. Public templates appear in the public template browser available to other Firmngin workspaces, under **Browse Public Templates**. There is no review step; any workspace user who can edit the template can publish or unpublish it.
+
+- **Category** is required while the template is public. Pick a leaf category from the built-in list.
+- **Repository URL** is optional documentation. Supported hosts are GitHub, GitLab, and Bitbucket, such as `https://github.com/owner/repo`.
+- A public template always shows its current published version; the public listing updates when you save a new version.
+- Switching visibility back to **Private** removes the template from the public browser. Existing forks in other workspaces stay intact.
+
+### README
+
+When a public template links a repository, the public browser shows the repository's root `README.md` (`main`, then `master`). The content is rendered and sanitized on the server; raw HTML is not shown.
+
+- If the repository cannot be reached, the last successfully cached README is shown as stale when available, or a link to the repository is offered with **View in repo**.
+- With no repository linked, the section shows **No repository linked**.
+- Changing or clearing the repository URL clears the cached README.
+
+### Fork a public template
+
+In the public browser, open a template and select **Use template**. Firmngin imports a copy into your current workspace:
+
+- The copy becomes version 1 and is **Private**.
+- Its name is adjusted when needed, for example with a ` (fork)` suffix.
+- Description, category, repository URL, and the README snapshot are copied.
+- **Forked from** points to the source while the source stays public and available.
+- A fork is independent: publishing or changing the source later never updates your fork.
+
+From the Device Registry or the **Device Templates** page, open **Browse Public Templates** to search public templates, filter them by category, and open a template to read its details and README before importing it.
+
+## Creating devices from a template
+
+You can create devices from a template in two ways:
+
+- **One device at a time** — select **Devices → Add Device**, choose **From Template**, pick the template and device name, then select **Create device**. You can also select **Create multiple devices** from that form.
+- **A batch from the template** — from **Device Templates**, open a template and select **Create devices** in its details, or select **Create devices** from its action menu.
+
+The **Create devices** window has two steps:
+
+1. **Devices and names** — enter **Number of devices** (1 to 500), **Name prefix**, an optional **Name suffix**, and check the **Names preview**. Names use the form `PREFIX-001` or `PREFIX-001-SUFFIX`, continuing the count automatically.
+2. **Review and pay** — review the count, device names, how many are included in your free allowance, how many are paid, the charge today, and the balance after. If your balance does not cover the batch, the button changes to a top-up action.
+
+Selecting **Create device** (or **Create N devices**) starts the batch. The free monthly allowance covers the included devices; devices beyond it are charged from your credit balance. You confirm the charge before the batch starts.
+
+After you start a batch, Firmngin opens the batch report. If you need to create more devices later, attach them to the same batch from **Fleet Batches**. See [Bulk create devices](/devices/bulk-create) for the report and retry behavior, and [Fleet Batches](/fleet-batches/overview) for production.
 
 ## Device assignment
 
@@ -119,9 +155,17 @@ Use OTA policy carefully. Start with conservative staged settings when a templat
 
 Before creating or publishing a template version:
 
-- Confirm the board and model are correct.
+- Confirm the platform, board, and model are correct.
+- Check the device type you intend to create.
 - Review selected protocols.
 - Check each custom entity key and value type.
 - Make sure enum options, numeric ranges, and default values are valid.
 - Review firmware OTA policy timing if a policy is attached.
 - Use a clear description so other workspace members know when to use the template.
+
+## Related
+
+- [Devices](/devices)
+- [Bulk create devices](/devices/bulk-create)
+- [Fleet Batches](/fleet-batches/overview)
+- [OTA policy](/firmware-ota-policy)

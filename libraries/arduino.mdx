@@ -3,12 +3,10 @@ title: "Arduino"
 description: "Firmware integration notes for Arduino and ESP32 devices"
 ---
 
-Use the Firmngin Arduino library to connect ESP32 devices to Firmngin. The library covers secure device connection, entity state updates, command handling, OTA firmware updates, image upload, GPS location updates, and Device Billing flows.
-
-\[image:ESP32 device connected to Firmngin dashboard with entity state and command controls\]
+Use the Firmngin Arduino library to connect ESP32 devices to Firmngin. The library covers secure device connection, entity state updates, command handling, OTA firmware updates, image upload, GPS location updates, audio streams, and Device Billing flows.
 
 <Note>
-  Source checked from the public Firmngin Arduino repository on GitHub. The current library metadata shows version 1.0.2 and support for ESP32.
+  The current library release is version 1.3.0 and supports ESP32.
 </Note>
 
 ## When to use it
@@ -18,22 +16,27 @@ Use this library for:
 - ESP32 firmware connected to Firmngin.
 - Devices that publish structured entity values such as temperature, relay state, energy, or GPS position.
 - Devices that receive entity commands from the dashboard.
-- Devices that need secure mTLS connection using downloaded device credentials.
-- Firmware that participates in paid session, payment, or verification flows.
+- Devices that need a secure mTLS connection using downloaded device credentials.
+- Firmware that participates in paid session, payment, verification, or terminal QR flows.
 - Devices that need remote OTA firmware update support.
+- Devices that play audio clips or record audio input.
 
 ## Main capabilities
 
 | Capability | What it does |
 | --- | --- |
-| Secure connection | Uses device credentials and mTLS for platform connection. |
+| Secure connection | Uses device credentials and mTLS for the platform connection. |
 | Entity state | Sends single or batch entity values from firmware to Firmngin. |
 | Entity commands | Receives dashboard commands and routes them to the correct GPIO or component. |
-| Typed callbacks | Provides typed objects for payments, verifications, device state, init, usage, vending dispenses, and active sessions. |
-| Vending mode | Detects service vs vending business mode and handles SKU dispense events. |
-| OTA updates | Checks for remote firmware updates, verifies them, and installs them on device. |
+| Typed callbacks | Provides typed objects for payments, verifications, device state, init, usage, vending dispenses, terminal QR, and active sessions. |
+| Vending mode | Detects service, vending, and terminal business modes and handles SKU dispense events. |
+| Terminal QR | Requests a QRIS payment for an amount entered on the device and cancels it. |
+| OTA updates | Checks for remote firmware updates, verifies them, and installs them on the device. |
 | Location | Sends GPS coordinates through a builder-style API. |
-| Image upload | Uploads camera/image data and links it to an entity key. |
+| Image upload | Uploads camera or image data and links it to an entity key. |
+| Audio output | Plays 16 kHz PCM clips streamed over one persistent connection per device. |
+| Audio input | Records push-to-talk audio from an I2S microphone and saves it to Firmngin. |
+| Offline queue | Keeps entity updates while the connection is down and sends them after reconnect. |
 
 ## Minimal lifecycle
 
@@ -49,7 +52,13 @@ const char *ssid = "YOUR_SSID";
 const char *password = "YOUR_PASSWORD";
 
 Firmngin fngin(DEVICE_ID, DEVICE_KEY);
+
+Entity relay1("2");
 Entity temperature("temperature");
+
+ON_ENTITY(relay1, [](EntityCommand &cmd) {
+  digitalWrite(2, cmd.value() == "1" ? HIGH : LOW);
+});
 
 void setup() {
   Serial.begin(115200);
@@ -60,6 +69,7 @@ void setup() {
     Serial.print(".");
   }
 
+  pinMode(2, OUTPUT);
   fngin.begin();
 }
 
@@ -74,10 +84,39 @@ void loop() {
 }
 ```
 
+Call `fngin.loop()` often. It keeps the connection alive, delivers callbacks, and drains audio playback.
+
+## Connection and diagnostics
+
+| Method | Use |
+| --- | --- |
+| `setDebug(bool)` | Print connection and protocol details to Serial. |
+| `setTimezone(int)` | Set the GMT offset in hours, from `-12` to `12`. |
+| `setDaylightOffsetSec(int)` | Set the daylight saving offset in seconds. |
+| `setNtpServer(const char *)` | Use a different NTP server for clock sync. |
+| `setQueueEnabled(bool)` | Keep entity updates while offline and send them after reconnect. |
+| `setMaxQueueEntries(uint16_t)` | Set the offline queue capacity, from 4 to 128 entries. |
+| `getQueueSize()` / `clearQueue()` | Inspect or empty the offline queue. |
+| `getDroppedMessageCount()` | Count messages dropped since boot. |
+| `getReconnectCount()` | Count reconnection attempts since boot. |
+| `resetMessageStats()` | Reset both counters. |
+| `isPlatformSupported()` | Report whether the board is a supported ESP32. |
+
+## Gateway, health telemetry, and cloud log
+
+Gateway relay, health telemetry, and cloud log are available in the [ESP-IDF component](/libraries/esp-idf). The Arduino library does not include them yet.
+
 ## Source repository
 
 The source library is available at [firmngin/Firmngin-Arduino](https://github.com/firmngin/Firmngin-Arduino).
 
 ## See also
 
-- [Linux-compatible devices such as Raspberry Pi](/libraries/raspi) — for Python SDK integrations.
+- [Installation](/libraries/arduino/installation)
+- [Entities and State](/libraries/arduino/entities)
+- [Device Billing Flows](/libraries/arduino/device-billing)
+- [OTA, Media, and Location](/libraries/arduino/ota-media-location)
+- [Audio Streams](/libraries/arduino/audio)
+- [Examples](/libraries/arduino/examples)
+- [ESP-IDF component](/libraries/esp-idf)
+- [Python SDK](/libraries/raspi)

@@ -7,7 +7,7 @@ Scope: `devices:control`
 
 ## Send a command
 
-```
+```text
 POST /api/saas/v1/devices/{device_id}/commands
 Content-Type: application/json
 ```
@@ -27,9 +27,9 @@ Identify the entity by its virtual pin or its key, and send the new value.
 | `vpin` | One of `entity_key` or `vpin` | Virtual pin number of the entity. |
 | `value` | Yes | Value to apply, for example `"1"` / `"0"` or a number for analog outputs. |
 
-Only output entities (digital or analog) can be controlled.
+Only output entities can be controlled: `pin_type` must be `digital_output` or `analog_output` (an entity with no pin direction set is also writable). Inputs, sensors, audio entities, and entities without a `gpio_pin` are rejected. Send both `vpin` and `entity_key` only when they point to the same entity. A string `value` is limited to 4096 bytes; objects and arrays are rejected.
 
-### Response
+## Response
 
 ```json
 {
@@ -45,13 +45,19 @@ Only output entities (digital or analog) can be controlled.
 
 `accepted: true` means firmngin sent the command to the device.
 
-### Common errors
+## Rate limits
+
+Each API key may send 120 command requests per minute, and 60 per minute to the same device. Over the budget returns `429` with `Retry-After` in seconds.
+
+## Errors
 
 | Status | Error | When |
 | --- | --- | --- |
-| `400` | `INVALID_INPUT` | Missing `value`, or the entity is not an output. |
-| `402` | `DEVICE_BILLING_READ_ONLY` | The workspace balance needs a top-up. |
-| `403` | `DEVICE_DISABLED` | The device is disabled or archived. |
-| `404` | `RESOURCE_NOT_FOUND` | Device or entity not found. |
-| `429` | `QUOTA_EXCEEDED` | Command quota reached. |
+| `400` | `INVALID_INPUT` | Missing `value` or a payload that is not valid JSON. Also when neither `vpin` nor `entity_key` is given, when they point to different entities, when the entity is not an output, or when it has no `gpio_pin`. |
+| `402` | `DEVICE_BILLING_READ_ONLY` | The device or workspace is read-only because of unpaid device rent. Top up and the account restores automatically. |
+| `403` | `DEVICE_DISABLED` | The device or workspace is archived or disabled. |
+| `404` | `RESOURCE_NOT_FOUND` | Device not found in your workspace, or no entity matches the given `vpin` / `entity_key`. |
+| `429` | `QUOTA_EXCEEDED` | Command rate limit reached. |
 | `503` | `DEVICE_OFFLINE` | The device is not connected. |
+| `500` | `ENTITY_COMMAND_UNAVAILABLE` | The command could not be sent to the device. |
+| `400` | `ENTITY_CONTROL_FAILED` | The command could not be delivered for another reason. |

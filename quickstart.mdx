@@ -18,8 +18,8 @@ This guide walks you through creating an account, registering your first device,
 <AccordionGroup>
   <Accordion title="Sign up and create workspace" icon="user-plus">
     1. Go to [firmngin.dev/register](https://firmngin.dev/register) and create your account.
-    2. Once logged in, create a **workspace** from the dashboard.
-    3. Give your workspace a name — this is your project's home for devices, automations, and billing.
+    2. Open the workspace menu in the top bar and click **Create workspace**.
+    3. Enter a **Workspace name**, choose the region, then click **Create workspace**.
 
     <Tip>
       A workspace isolates all resources: devices, merchants, rules, and API keys.
@@ -31,13 +31,13 @@ This guide walks you through creating an account, registering your first device,
 
 <AccordionGroup>
   <Accordion title="Add a device to your workspace" icon="microchip">
-    1. In the dashboard, navigate to **Devices** and click **Add Device**.
-    2. Select your board type.
-    3. Provide a device name and optional description.
-    4. Once created, you will receive:
-       - **Secret ID** — your device identifier
-       - **Secret Key** — authentication key
-    5. Download the **`keys.h`** file from your device page — this contains your mTLS credentials.
+    1. Open **Devices → Device Registry** and click **Add Device**.
+    2. Choose **Single Device** to pick the platform and board yourself, or start from a device template.
+    3. Enter a **Device name** of at least 5 characters.
+    4. Pick the **Platform** and **Board model**, for example **Arduino** and `esp32:esp32:esp32`.
+    5. Click **Create device**.
+    6. Open the device and go to the **Secrets** tab.
+    7. In the **Keys (keys.h)** card, click **Download File**.
 
     <Warning>
       Never commit `keys.h` to a public repository. Add it to `.gitignore` to prevent accidental exposure.
@@ -49,10 +49,9 @@ This guide walks you through creating an account, registering your first device,
 
 <AccordionGroup>
   <Accordion title="Arduino IDE" icon="code">
-    1. Download the library from [firmngin/Firmngin-Arduino](https://github.com/firmngin/Firmngin-Arduino).
-    2. In Arduino IDE, go to **Sketch** → **Include Library** → **Add .ZIP Library...**
-    3. Select the downloaded ZIP file.
-    4. The library will be added to your Arduino libraries automatically.
+    1. Open **Sketch → Include Library → Manage Libraries**.
+    2. Search for `firmngin` and install it.
+    3. Alternatively, download the latest release ZIP from [firmngin/Firmngin-Arduino](https://github.com/firmngin/Firmngin-Arduino/releases) and use **Sketch → Include Library → Add .ZIP Library**.
   </Accordion>
 
   <Accordion title="PlatformIO" icon="code">
@@ -60,8 +59,12 @@ This guide walks you through creating an account, registering your first device,
 
     ```ini
     lib_deps =
-      firmngin/Firmngin-Arduino
+      firmngin/firmngin
     ```
+  </Accordion>
+
+  <Accordion title="ESP-IDF" icon="code">
+    Add the component from [firmngin/firmngin-esp-idf](https://github.com/firmngin/firmngin-esp-idf) to your project. See [ESP-IDF](/libraries/esp-idf) for the component setup.
   </Accordion>
 </AccordionGroup>
 
@@ -112,11 +115,9 @@ Place the downloaded `keys.h` next to your sketch. It provides `DEVICE_ID` and `
     2. Click **Upload**.
     3. Open the **Serial Monitor** at `115200` baud.
     4. You should see WiFi connection messages and device status.
-    5. Go to your **Dashboard** — the device should appear as **Online** with live data.
+    5. Go to **Devices → Device Registry** — the device should appear as online with live data.
   </Accordion>
 </AccordionGroup>
-
-[image:device detail page showing availability and live entity updates]
 
 ## Step 5: See it live
 
@@ -124,7 +125,7 @@ Place the downloaded `keys.h` next to your sketch. It provides `DEVICE_ID` and `
   <Accordion title="Real-time dashboard" icon="eye">
     Once your device is connected:
 
-    - **Status** — Online/offline indicator updates in real time
+    - **Status** — online and offline state updates in real time
     - **Entities** — GPIO states, sensor readings, and custom entities are synced via `pushEntity()`
 
     Use `Entity` objects to define typed keys for your data, and `pushEntity()` to send state updates to the dashboard.

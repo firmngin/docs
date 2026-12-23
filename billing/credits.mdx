@@ -1,0 +1,84 @@
+---
+title: "Credits and billing"
+description: "How the USD credit balance works: free monthly allowance, what is charged, top-ups, and what happens when the balance runs out"
+---
+
+Billing is usage-based. Every account has one USD credit balance shared by all your workspaces, plus a free allowance.
+
+The exact free allowance and rates are shown on the [Pricing page](https://firmngin.dev/pricing) and in the dashboard. They can change, so check the pricing page for current figures.
+
+## Free monthly allowance
+
+Each account gets a free allowance every month. Anything above it is charged to your credit balance.
+
+| Resource | What the allowance covers |
+| --- | --- |
+| Devices | A number of devices included every month. Devices beyond it pay device rent. |
+| Messages | Device messages per month. Messages beyond it are charged per block. |
+| Workspaces | A number of workspaces included every month. Workspaces beyond it pay workspace rent. |
+| Storage | Storage included for each workspace. Bytes beyond it are charged per block. |
+| Merchants | A number of Device Billing merchant profiles. Creating more is refused. |
+
+The free allowance for devices, messages, and workspaces belongs to the account and is shared by all your workspaces. Storage is different: each workspace has its own free storage. The message allowance resets every month. The dashboard shows how much of the device and message allowance you have used under **Billing → Usage**.
+
+Changes to the free allowance take effect from the next monthly window. The current window keeps the allowance it started with.
+
+## What is charged
+
+Charges are drawn from your credit balance in USD.
+
+| Charge | How it is counted |
+| --- | --- |
+| Device rent | Monthly per device beyond the free device allowance. See [Device rent](/device-rent). |
+| Messages | Per block of device messages beyond the free monthly allowance. |
+| Storage | Monthly per block of stored bytes beyond the free storage allowance. See [Workspace storage](/platform/storage). |
+| Workspace rent | Monthly per workspace beyond the free workspace allowance. See [Workspaces](/billing/workspaces). |
+| AI usage | Per request or per token, depending on the model. See [AI Agents](/ai-agents). |
+
+Payment provider fees for Device Billing flows are separate from your credit balance. See [Payment channels](/payment-channels).
+
+## Top up
+
+Open **Billing → Top up** to add credit. Choose a preset amount or enter a custom amount, then pay with QRIS or a virtual account. Top-ups are added to your balance once the payment is confirmed.
+
+The paid balance does not reset every month. It stays on your account until you use it.
+
+## Usage and ledger
+
+Open **Billing → Usage** to see:
+
+- Your account balance and the free allowance left this month.
+- What all your workspaces used, and how it was paid: covered for free, charged to your balance, or unpaid.
+- Device message activity for the current workspace.
+
+Open **Billing → Transactions** to see every charge drawn from your balance. You can filter by type (AI usage, device usage, messages usage), date range, or search the description and reference. Each row shows the amount, the balance after the charge, the reference, and a description.
+
+Open **Billing → Invoices** to see credit top-ups and any earlier plan invoices in one place.
+
+## When the balance runs out
+
+If a charge cannot be covered, the account enters a grace period. You receive an email when the charge fails and a reminder before the grace period ends.
+
+When the grace period ends with the charge still unpaid, the affected devices and workspaces become read-only. Read-only means you can still view them, but you cannot control devices or change their settings.
+
+<Warning>
+  Unpaid storage works differently. After its grace period, files above the free storage allowance are deleted, oldest first. See [Workspace storage](/platform/storage).
+</Warning>
+
+Top up the balance and the account is restored automatically. The unpaid charge is taken first, then the read-only state is cleared.
+
+## Data retention
+
+Data retention depends on whether the account holds credit:
+
+- An account with an empty balance keeps the shorter free window.
+- An account with any credit balance keeps the longer paid window.
+
+The dashboard shows the active window under **Billing → Usage**.
+
+## Related
+
+- [Device rent](/device-rent) — monthly rent for devices beyond the free allowance
+- [Workspaces](/billing/workspaces) — rent for extra workspaces
+- [Workspace storage](/platform/storage) — stored files and storage billing
+- [Pricing](https://firmngin.dev/pricing) — current free allowance and rates

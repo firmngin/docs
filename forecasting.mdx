@@ -1,0 +1,86 @@
+---
+title: "Forecasting"
+description: "Show a daily forecast and monthly projection for a device reading on dashboard widgets"
+---
+
+Forecasting projects the rest of this month for a numeric device reading, day by day, and shows it on a dashboard widget. Use it for readings that add up over a day, such as energy, water, or sales.
+
+## Where it appears
+
+Forecasting is set up in the **Forecast** tab of the widget settings drawer for:
+
+- **Bar Chart**
+- **Line Chart**
+- **Stat Card** (adds the projected total under the value)
+
+Open the dashboard editor, select the widget, and open the **Forecast** tab. The tab is only available on the signed-in dashboard and device overview; public and shared pages do not request a forecast.
+
+## Turn on forecasting for a reading
+
+Forecasting is **opt-in per entity**. Open the **Forecast** tab and:
+
+<Steps>
+  <Step title="Pick the entity">
+    Select an entity for the widget first. The forecast is made for that entity's reading.
+  </Step>
+  <Step title="Describe how the number works">
+    If the entity is not yet recognised as a total, choose how it adds up:
+
+    - **Keeps counting up** — a meter that only increases, such as an energy or water meter.
+    - **Amount per reading** — each reading is an amount, such as a sale or a refill.
+    - **One per event** — each report is one event, such as a door opening.
+  </Step>
+  <Step title="Review the estimate">
+    The tab shows **Estimated cost** in USD and in AI credit. One forecast is made a day, paid from the workspace owner's AI credit.
+  </Step>
+  <Step title="Turn on forecast">
+    Only the workspace owner can turn it on. Select **Turn on forecast**. If the balance is short, the tab shows **Not enough AI credit** with a **Top up** link.
+  </Step>
+</Steps>
+
+Turning forecasting on switches that metric's AI alerts off. An entity that is not numeric, is controlled by a pin, or is a platform entity cannot be forecast.
+
+## What the forecast shows
+
+On the widget, **Show forecast** turns the forecast view on or off for that widget. While it is on:
+
+- The chart shows the **whole current month** day by day instead of the widget's own time range.
+- Days already passed show the **actual** total; today keeps stacking the actual value so far.
+- The rest of the month shows the **forecast** median for each day, with a likely range between the low and high estimate.
+- **Show budget** draws the monthly budget as a line; **Shade weekends** marks weekends on charts.
+- The **Stat Card** adds the projected month total under the current value.
+
+The summary line above the chart names the projected total and the monthly budget; when the projection is off track it names the gap (**Over budget by** or **Short of**).
+
+### Monthly budget
+
+The **Forecast** tab has a **Monthly budget** field. Choose **Stay under** (**at most**) or **Reach at least** (**at least**) and enter the target for the month. The budget is shared by every widget that shows this entity. Select **Save budget**, or **Remove** to clear a budget set for this month.
+
+## Limits and status notes
+
+- **At least 14 days with data** are needed before a forecast is produced. Until then the widget says how many days have been collected.
+- With no usable forecast, the widget shows the ordinary chart with a short note instead of a forecast, such as **Forecast is off**, **Forecast needs a consumption or total value**, or **Forecast is being prepared**.
+- **Paused:** the note reads **Forecast paused. Top up to continue** when the AI budget cannot cover the next run.
+- The forecast is refreshed once a day. A stale forecast is labelled with its date.
+- **Low confidence** is shown when the forecast has been less accurate than a simple weekday average.
+
+## Turn off forecasting
+
+The **Forecast** tab lists every forecast running on the device under **Running on this device**. Select **Turn off** to stop a forecast and its AI credit use in every widget that shows that entity. Turning off the last reading turns the device's forecast setting off too; a device with no active readings shows **Device health check** while it still pays for a check.
+
+The **Show forecast** switch only hides the forecast on that widget; it does not stop the daily forecast or its cost.
+
+## Use forecast values in automations
+
+Each forecast reading is mirrored as a read-only JSON entity on the device with a key starting `forecast_`. It has one field per forecast part (`anomaly`, `threshold`, `projection`), each with a `status` and the numbers behind it.
+
+- In an automation, a **Device Trigger** can watch the forecast entity.
+- A **Compare** node can read one field inside the JSON value with **Field path** (for example `threshold.status`) and **Field type**. The `changed` operator is not available for a field inside a JSON value.
+
+Forecast values cannot be changed or commanded from the dashboard, API, or automations.
+
+## Related
+
+- [Automations](/automations) — react to forecast values in a workflow
+- [AI Agents](/ai-agents) — how AI usage is charged
+- [Credits and billing](/billing/credits) — account balance and top-ups

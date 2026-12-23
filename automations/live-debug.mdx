@@ -1,0 +1,74 @@
+---
+title: "Live Debug and execution trace"
+description: "Watch an automation run step by step, review past executions, and replay a past run"
+---
+
+Every automation editor has two tabs: **Automation Editor**, where you build the workflow, and **Execution trace**, where you review what happened. **Live Debug** opens inside the editor and shows a run as it happens.
+
+## Start Live Debug
+
+Open an automation and select **Live Debug**. The automation must be saved, enabled, and have no unsaved edits; otherwise the editor asks you to save or activate it first.
+
+While Live Debug is listening, the canvas is locked for editing and the panel shows **Listening**. When a run starts, the panel shows **Running** and the execution's steps appear as they happen.
+
+Select **Stop Live Debug** to end the session. Leaving the page, switching to another tab, or refreshing also stops it and asks for confirmation first.
+
+## What Live Debug shows
+
+The panel lists the executions of this automation during the current listening session. Each row shows its number, status, start time, duration, step count, and queued time when the run waited behind another run.
+
+- **Follow latest** opens each new run automatically. Clear it to list new runs without opening them.
+- The **Trace** view shows the execution's steps in order, one card per node: the step's case, duration, input, output, errors, and the nodes it leads to next. Choose a node card to expand its details. Steps that run in parallel are shown together as parallel branches.
+- The **Timing** view shows the execution waterfall of each step's duration.
+- The **Result** block shows the run's final status, error when there is one, step and error counts, and the **Final state**.
+- For **AI Agent** nodes, Live Debug shows the live AI stream: the model's reasoning and output per turn, and its tool calls with their status.
+- Image and audio outputs from a step appear in the step's details.
+- A device that did not confirm a command after it was sent is reported in the trace as **Device did not confirm execution**.
+
+## Execution statuses
+
+Every run ends in one status:
+
+| Status | Meaning |
+| --- | --- |
+| **Running** | The run is still executing. |
+| **Completed** | The run finished without errors. |
+| **Failed** | A step failed or the run stopped on an error. |
+| **Cancelled** | The run was stopped before it finished. |
+| **Superseded** | A newer trigger started a run and replaced this one. |
+| **Interrupted** | The run stopped without a final report, such as after a disconnect. |
+| **Skipped** | The run never started, because it was superseded before it began. |
+
+A new trigger for the same automation restarts the workflow from the start. A run with no events for a long time is settled as **Interrupted** instead of staying **Running**.
+
+## Execution trace and history
+
+Select the **Execution trace** tab to read past runs. The list shows each execution with its status and time; filter by **Running**, **Completed**, **Failed**, **Superseded**, **Cancelled**, **Interrupted**, or **Skipped**.
+
+Select an execution to open it. You get the graph as it was saved for that run, the **Execution Trace** steps with their inputs, outputs and errors, and the execution's final state. History uses the saved graph at execution time, not the current editor graph. **Prev** and **Next** move to the adjacent execution without going back to the list.
+
+**Replay** runs a past execution again as a live run. Live Debug starts if it is not already listening, the replays's steps appear on the canvas, and the new run is added to the history. The automation must be enabled and saved to replay.
+
+## Experiment mode
+
+Inside Live Debug, turn on **Experiment** to test the current graph with values you enter instead of live device events. **Experiment** runs one simulated execution and shows it on the same trace with an **Experiment** badge.
+
+The **Experiment run** panel on the right lets you set:
+
+- **Device triggers** — which triggers to run, with a value for each reading and an optional **Previous value** (set the same value to keep a `changed` trigger false). **Use last value** fills in the last reported value.
+- **Schedules** — which schedules to run.
+- **Run conditions** — the **Trigger time**, **Skip delay waits**, and samples for each **Aggregate** node (comma-separated numbers such as `1, 2, 3`).
+- **Device snapshots** — override the state of other devices the graph reads; only filled fields are sent.
+- **Expected values** — enter the value you expect each **Device Action** to send. A mismatch is flagged after the run.
+- **AI inputs** — extra instructions for AI nodes and an image URL or uploaded image when the graph has AI nodes.
+
+Device actions, webhooks, and notifications are mocked in an experiment. Delays run in real time unless **Skip delay waits** is on. AI nodes run for real and are charged to your AI budget. Select **Execute** to start and **Stop** to cancel.
+
+<Note>
+  An experiment is a single stateless test run. It does not send device commands, does not deliver notifications, and is not stored.
+</Note>
+
+## Related
+
+- [Automations](/automations) — build and edit the workflow
+- [Automation notifications](/automations/notifications) — the Send Notification node and its results

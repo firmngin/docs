@@ -1,42 +1,51 @@
 ---
 title: "Create and manage a batch"
-description: "Register devices from a template, review the result, and add more units to the same batch."
+description: "Register devices from a template, follow the batch report, and add more units to the same batch."
 ---
 
 Create a batch after preparing a [device template and matching firmware](/fleet-batches/prepare). A batch groups device records for one production run.
 
 ## Before you start
 
-Select the correct workspace and confirm that the template is available there. Your plan's remaining device allowance determines how many more devices you can register.
+Select the correct workspace and confirm that the template is available there. Your free monthly device allowance covers the included units; any device beyond it is charged from your credit balance. You can create up to 500 devices in one batch.
 
 ## Create devices
 
 1. Open **Devices → Fleet Batches**.
 2. Select **New batch**. This opens **Bulk Provisioning**.
 3. Under **Device template**, select the template for your product.
-4. Enter the number of devices you want to create. Review the available allowance shown in the form.
+4. Enter the number of devices you want to create. The form shows how many are left on your free allowance and that devices beyond it are charged from your credit balance.
 5. Under **Device name**, enter a base name, such as `TempMonitor`. Firmngin adds the unit number automatically.
-6. Select **Create devices** and wait for **Batch result**.
+6. Select **Create devices** and confirm the charge.
 
 For example, a base name of `TempMonitor` produces names such as `TempMonitor-001` and `TempMonitor-002`.
 
-## Review the result
+## Review the batch report
 
-The result separates registered units from units that were not created:
+Firmngin opens the batch page. The batch runs in the background, so the page updates as each unit is processed.
 
-| Result | Meaning |
+| Card | Meaning |
 | --- | --- |
-| Created | The device record was created successfully. |
-| Skipped (quota) | The device was not created because of the available plan allowance. |
-| Failed | The device was not created successfully. |
+| Requested | The number of units in the batch. |
+| Created | Device records created so far. |
+| In progress | Units still waiting or being created. When none remain, this card shows **Failed**. |
+| Billing | Included units, paid units, and the total charged. |
 
-Review the result before submitting another batch. If only some devices were created, those successful records already exist.
+The status tag reads **In progress**, **Completed**, **Partially completed**, or **Failed**. Each row shows its own status:
 
-Select **View fleet batch** to return to the batch list.
+| Status | Meaning |
+| --- | --- |
+| Waiting | Queued but not started. |
+| Creating | Being created. |
+| Created | The device record exists. The Billing column shows **Included** or the amount paid. |
+| Failed | The device was not created. **Detail** shows the reason and the number of tries. |
+| Skipped | Not created because the batch reached the quota allowed for the request. |
+
+If any rows remain **Failed** or **Skipped**, select **Retry N failed** after the batch finishes. The retry only replaces rows that never became a device, so it charges only for those units.
 
 ## Follow factory setup
 
-Expand a batch to see its device records. The factory status helps you follow each unit:
+Open **Devices → Fleet Batches** and select a batch to see its units. Each unit has a factory status:
 
 | Status | Meaning |
 | --- | --- |
@@ -44,7 +53,7 @@ Expand a batch to see its device records. The factory status helps you follow ea
 | In progress | The unit is currently assigned for factory setup. |
 | Provisioned | Factory provisioning has been recorded as complete. |
 
-**Provisioning remaining** shows how many registered units still lack completed factory provisioning.
+The **Fleet Batches** list shows the created unit count and how many are provisioned under **Units**.
 
 These statuses describe factory setup. They do not replace checks that the physical product works correctly.
 
@@ -54,8 +63,8 @@ Review the template before adding more devices. New additions use the template's
 
 1. Find the batch in **Fleet Batches**.
 2. Select **Add devices**.
-3. Enter **Count**, within the remaining allowance shown.
-4. Select **Add**.
+3. Enter **Count**. The free allowance left is shown; devices beyond it are charged from your credit balance.
+4. Select **Add** and confirm the charge.
 
 The device numbering continues automatically from the batch. Use this when you need more units in the same production run.
 

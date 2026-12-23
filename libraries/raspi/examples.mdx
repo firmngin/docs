@@ -30,7 +30,7 @@ asyncio.run(main())
 
 ## Client (sync)
 
-For simple scripts — relay commands and temperature, no `async`/`await`:
+For simple scripts with no `async`/`await`:
 
 ```python
 from firmngin import Client, ClientConfig, Entity, EntityCommand
@@ -52,6 +52,21 @@ with Client(ClientConfig.from_file("keys.json")) as client:
 
 All events are registered with `client.on(...)` on both clients.
 
+## Publish on change
+
+Publish the initial state once after connect, then only when a value changes:
+
+```python
+last_temperature = None
+
+async def publish_temperature(value: float) -> None:
+    global last_temperature
+    if value == last_temperature:
+        return
+    await client.push_entity(Entity("temperature"), value)
+    last_temperature = value
+```
+
 ## Vending dispense
 
 ```python
@@ -59,7 +74,7 @@ from firmngin import Dispense, Event, Init
 
 @client.on(Event.INIT)
 def on_init(init: Init) -> None:
-    print("vending:" if init.is_vending_mode else "service")
+    print("vending" if init.is_vending_mode else "service")
 
 @client.on(Event.DISPENSE)
 def on_dispense(dispense: Dispense) -> None:
@@ -78,14 +93,17 @@ def on_pending(raw_json: str) -> None:
     data = json.loads(raw_json)
 ```
 
-## Entity command
+## Kiosk checkout
+
+Requires `pip install firmngin[http]` and a device with business mode **Vending** and **Kiosk mode** enabled.
 
 ```python
-from firmngin import Entity, EntityCommand
-
-@client.on_entity(Entity("relay"))
-def handle_relay(command: EntityCommand) -> None:
-    print(command.value)
+bootstrap = await client.kiosk_bootstrap()
+if bootstrap.is_kiosk:
+    menu = await client.kiosk_menu()
+    order = await client.kiosk_create_order(items=[{"menu_item_id": menu.items[0]["id"], "quantity": 1}])
+    print(order.qr, order.amount)
+    status = await client.kiosk_order_status(order.order_id)
 ```
 
 ## See also

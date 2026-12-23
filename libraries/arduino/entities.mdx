@@ -5,17 +5,15 @@ description: "Send device state and receive entity commands from Firmngin"
 
 Entities are the user-facing values and controls exposed by a device. Use them for sensor readings, relay state, status values, counters, and dashboard commands.
 
-\[image:device entity list with temperature, relay, status, and command controls\]
-
 ## Define entities
 
 Use an `Entity` object when you want a typed reference to an entity key.
 
 ```cpp
-// By entity key — matches the "key" field in dashboard
+// By entity key
 Entity temperature("temperature");
 
-// By GPIO pin — matches the "gpio_pin" field in dashboard
+// By GPIO pin number, which is the entity key the dashboard creates for a pin
 Entity relay1(1);
 Entity relay2(2);
 ```
@@ -24,7 +22,7 @@ You can also use string or int keys directly when the sketch is small.
 
 ## Push state
 
-Use `pushEntity()` for a single value update. This is useful for sensors, relay feedback, or any state that changes over time.
+Use `pushEntity()` for a single value update. It accepts a string, `String`, int, unsigned long, float, double, or bool, and returns `true` when the update was sent.
 
 ```cpp
 void loop() {
@@ -39,35 +37,56 @@ void loop() {
 }
 ```
 
-For multiple values at once, use the batch builder.
+Publish once after connect, then only when the value changes. The platform keeps the last entity state, so a fixed timer adds traffic without adding information.
+
+For multiple values at once, use the batch builder. The batch is sent when the builder goes out of scope.
 
 ```cpp
-bool sent = fngin.pushBatchEntities()
-  .add("temperature", "25.5")
+fngin.pushBatchEntities()
+  .add("temperature", 25.5)
   .add(relay1, "1")
   .add(relay2, "0")
-  .add("humidity", "80")
-  .add("status", "ONLINE")
-  .send();
+  .add("humidity", 80)
+  .add("status", "ONLINE");
+```
 
-if (sent) {
-  Serial.println("Batch state sent");
-}
+For a raw JSON array, call `updateEntities()`.
+
+```cpp
+fngin.updateEntities("[{\"k\":\"gpio_1\",\"v\":\"1\"},{\"k\":\"gpio_2\",\"v\":\"0\"}]");
+```
+
+## Read local state
+
+`entity()` returns the last value the library knows for a key, either from a command or from your own `pushEntity()` call.
+
+```cpp
+EntityValue value = fngin.entity("temperature");
+Serial.println(value.toFloat());
+Serial.println(value.toString());
+Serial.println(value.isOn());
 ```
 
 ## Receive commands
 
-Use entity callbacks to receive commands sent from Firmngin to the device. The command includes an entity key and value, so the firmware can route it to the correct GPIO or component.
+Register one callback per entity with `ON_ENTITY`, or with `fngin.onEntity()` at runtime.
 
 ```cpp
-Entity relay1(1);
+Entity relay1("1");
 
 ON_ENTITY(relay1, [](EntityCommand &cmd) {
   digitalWrite(2, cmd.value() == "1" ? HIGH : LOW);
 });
 ```
 
-For multiple entity commands, register one global entity command callback and switch by key.
+```cpp
+fngin.onEntity("status", [](EntityCommand &cmd) {
+  Serial.print("Status: ");
+  Serial.println(cmd.value());
+});
+```
+
+For one handler that covers every entity, register a global callback and switch by key.
 
 ```cpp
 fngin.on(ENTITIES, [](EntityCommand &cmd) {
@@ -85,6 +104,8 @@ fngin.on(ENTITIES, [](EntityCommand &cmd) {
   }
 });
 ```
+
+The `EntityCommand` object exposes `key()`, `value()`, `metadata()`, and `isValid()`.
 
 ## Request init
 
@@ -107,9 +128,17 @@ The Arduino library supports typed callback objects for common flows.
 | `EntityCommand` | Entity commands from the dashboard or automation. |
 | `DeviceStates` | Device lifecycle and Device Billing state changes. |
 | `Inits` | Initial entity, merchant, and verification configuration. |
-| `Payments` | Pending and successful payment events. |
+| `Payments` | Pending, successful, prepaid, and postpaid payment events. |
 | `Verifications` | PIN display and verification result events. |
 | `Usages` | Usage limit state. |
+| `Dispenses` | Vending SKU dispense events. |
+| `TerminalQR` | Terminal QRIS payment events. |
 | `ActiveSession` | Device-side checks for an active paid session. |
 
 Use the typed objects instead of parsing raw payloads unless you specifically need raw metadata.
+
+## See also
+
+- [Device Billing Flows](/libraries/arduino/device-billing)
+- [OTA, Media, and Location](/libraries/arduino/ota-media-location)
+- [Examples](/libraries/arduino/examples)

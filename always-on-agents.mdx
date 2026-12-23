@@ -1,235 +1,175 @@
 ---
-title: "Run scheduled agents with Cloudflare"
+title: "Always-On agents"
 sidebarTitle: "Always-On agents"
-description: "Set up an Always-On agent, deploy a Cloudflare Worker, choose a schedule, and check results so routine tasks continue without reopening a chat."
+description: "Deploy a Worker runtime, create agents, add device monitors and schedules, and chat with agents that keep working without an open chat"
 keywords:
   - "always-on"
   - "agents"
-  - "Cloudflare Workers"
+  - "Cloudflare Worker"
   - "schedule"
-  - "summaries"
+  - "monitors"
+  - "self-hosted"
 ---
 
-Always-On agents handle recurring prompts without you opening a chat each time. For example, an agent can review project notes you provide and suggest priorities for the next day.
+Always-On agents (beta) handle recurring and monitoring work without you opening a chat. For example, an agent can check a device reading on a schedule, tell you when it crosses a limit, and report back in chat or a messaging channel.
 
-A **Cloudflare Worker** starts the agent on a schedule from your Cloudflare account. Firmngin keeps the conversation and results, even when your browser is closed.
+Each workspace has a **Worker runtime** that runs your agents. Its deployment belongs to your workspace and is managed from **AI Agents → Always-On Agent**. You can deploy the runtime to your Cloudflare account or run a self-hosted server.
 
 <Note>
-This guide covers scheduled text responses. Agents in this flow do not fetch live device data, control devices, send emails, or perform other actions. Direct chat, interrupt, pause/resume of individual tasks, and action approvals are not available in this flow. Include the information the agent needs in the task instructions.
+  Always-On agents are in beta. The runtime keeps going when your browser is closed; chat history and channels stay in Firmngin.
 </Note>
 
-## Preparation
+## Before you start
 
 You need:
 
 - A Firmngin account and the workspace you want to use.
-- An available AI model and enough AI budget. Manual tests and scheduled runs use AI budget like a normal chat turn.
-- A Cloudflare account with permission to create Workers.
-- A computer with a terminal, a text editor, and a version of Node.js and npm [supported by Wrangler](https://developers.cloudflare.com/workers/wrangler/install-and-update/).
+- Enough AI budget for the model you choose. Model usage is charged to your account's AI budget; see [AI Agents](/ai-agents).
+- A Cloudflare account that can create Workers (for Cloudflare deployment), or a server with Docker Compose (for self-hosted).
 
-This guide uses Wrangler, Cloudflare's deployment tool. You will create two files and run the commands from the same folder.
-
-## 1. Create and test your agent
+## 1. Deploy the Worker runtime
 
 <Steps>
   <Step title="Open Always-On Agent">
-    Select your workspace in Firmngin, open **AI Agents → Always-On Agent**, and click **Create agents**.
+    Select your workspace in Firmngin, then open **AI Agents → Always-On Agent**.
   </Step>
-  <Step title="Describe the task">
-    Complete these fields:
-
-    | Field | Example |
-    | --- | --- |
-    | **Name** | `Project review` |
-    | **Model** | Choose a model from the available list. |
-    | **What to ask on every run** | `Review this project and suggest the three most useful next steps. Context: we are preparing a product launch. Checklist: finish the user guide, review the pricing page, and prepare announcement material. Do not mark work complete unless the conversation confirms it.` |
-
-    Firmngin manages the system instructions and safety rules. Describe your task and provide its context in **What to ask on every run**; there is no editable system prompt.
-
-    Click **Create agent**. You can update the task instructions and project context later through **Configure**. You can create multiple agents with different names, models, and tasks.
+  <Step title="Choose Cloudflare">
+    Select **Deploy to Cloudflare**. In the dialog, select **Connect Account**.
   </Step>
-  <Step title="Test before scheduling">
-    Close the form and click the play button on the agent card (**Run now**).
-
-    Open **History**, click **Refresh** if needed, and select the run. **Succeeded** and an **Output** show that the response is complete. Use **Copy output** to copy it.
-
-    If the status is **Queued** or **Running**, keep History open. Active runs and their details update automatically for up to 10 minutes; use **Refresh** if needed. You can also use **Run now** while scheduled triggers are disabled for the agent.
+  <Step title="Authorize your Cloudflare account">
+    Complete the Cloudflare sign-in. Firmngin needs permission to deploy Workers, manage D1 and R2, and renew access. Enable R2 in your Cloudflare account before the first deploy. When the authorization covers more than one account, pick the account for this workspace and select **Use this account**.
   </Step>
-  <Step title="Create an access token">
-    Open **Configure → Access tokens**. Enter a **New token name**, such as `cloudflare-cron`, and click **Create token**.
-
-    Copy the token immediately and keep it somewhere secure. It is shown only once. You will save it as a Cloudflare secret, not in your code.
+  <Step title="Choose the model provider and deploy">
+    Under **Model provider**, pick the provider you want: **OpenRouter**, **Netra Runtime**, **Sumopod**, **Command Code**, **OpenCode Zen**, **OpenAI Compatible**, or **Claude Compatible**. For the two compatible options, enter the custom API base URL. Select **Deploy Worker**. Firmngin deploys the Worker and manages D1 and R2 in your account.
+  </Step>
+  <Step title="Add the model key in Cloudflare">
+    The next step names the Cloudflare secret to set. Select **Open Cloudflare settings**, open the Worker's **Variables and Secrets**, edit or add the named secret, paste your provider API key, and select **Deploy** in Cloudflare. Firmngin never asks for your provider key and never stores it. Return to Firmngin and select **Check key**.
+  </Step>
+  <Step title="Wait for the Worker to connect">
+    Once the key is detected, select **Check connection** if needed. When the Worker connects, the chat opens. The deployment view shows the account, model provider, release, status, and subrequests per turn.
   </Step>
 </Steps>
 
-## 2. Prepare the Worker
+The Worker keeps your model provider key in Cloudflare. Firmngin deploys the Worker code and manages its D1 database and R2 bucket in your account; chat history stays in your Cloudflare account.
+
+## Or run a self-hosted server
 
 <Steps>
-  <Step title="Create a working folder">
-    Run these commands in your terminal:
-
-    ```bash
-    mkdir firmngin-always-on-agent
-    cd firmngin-always-on-agent
-    npm init -y
-    npm install -D wrangler@latest
-    ```
-
-    Create both files below inside this folder. See [Wrangler installation](https://developers.cloudflare.com/workers/wrangler/install-and-update/) if you need help setting up the tool.
+  <Step title="Open the self-host setup">
+    On the Always-On Agent page, select **Setup Selfhosted**. Follow the 5 steps: **Worker token**, **Provider**, **Download**, **Start server**, **Connect**.
   </Step>
-  <Step title="Create worker.js">
-    Copy this complete example into `worker.js`. It reads the agent token from a Cloudflare secret.
-
-    ```javascript worker.js
-    export default {
-      async scheduled(controller, env) {
-        if (!env.FIRMNGIN_API_URL || !env.AGENT_ID || !env.FIRMNGIN_AGENT_TOKEN) {
-          throw new Error("Set the API URL, agent ID, and token secret.");
-        }
-    
-        const scheduledAt = new Date(controller.scheduledTime).toISOString();
-        const endpoint = new URL(
-          `/api/v1/always-on/agents/${encodeURIComponent(env.AGENT_ID)}/run`,
-          env.FIRMNGIN_API_URL.trim().replace(/\/+$/, ""),
-        );
-    
-        const response = await fetch(endpoint, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${env.FIRMNGIN_AGENT_TOKEN}`,
-            "Content-Type": "application/json",
-            "Idempotency-Key": `${env.AGENT_ID}:${scheduledAt.slice(0, 16)}`,
-          },
-          body: JSON.stringify({
-            source: "cloudflare_cron",
-            scheduled_at: scheduledAt,
-          }),
-          signal: AbortSignal.timeout(20_000),
-        });
-    
-        if (response.status === 409) return;
-        if (!response.ok) {
-          throw new Error(`Firmngin request rejected: HTTP ${response.status}`);
-        }
-      },
-    };
-    ```
-
-    This example runs only on a schedule. It does not expose a public address that can trigger an agent run.
+  <Step title="Create a Worker token">
+    Select **Create token** and copy it now; it is shown only once. You can rotate it later, which revokes the old token.
   </Step>
-  <Step title="Create wrangler.jsonc">
-    In Firmngin, expand **How the schedule runs** on the Always-On Agent page. Copy the **FIRMNGIN_API_URL** and **AGENT_ID** values for your agent.
-
-    Replace both placeholders below. The API URL must be an HTTPS address that Cloudflare can reach, not `localhost`.
-
-    ```jsonc wrangler.jsonc
-    {
-      "name": "firmngin-always-on-agent",
-      "main": "worker.js",
-      "compatibility_date": "2026-11-04",
-      "workers_dev": false,
-      "preview_urls": false,
-      "observability": { "enabled": true },
-      "vars": {
-        "FIRMNGIN_API_URL": "https://YOUR_FIRMNGIN_API_HOST",
-        "AGENT_ID": "YOUR_AGENT_ID"
-      },
-      "triggers": { "crons": [] }
-    }
-    ```
-
-    Leave `crons` empty for now so no scheduled run starts before the token is ready. Use one Worker per agent. For another agent, create a separate folder and choose a different Worker `name`.
+  <Step title="Choose the model provider">
+    Pick your provider and, if it needs one, the API base URL. Keys are never entered in Firmngin.
+  </Step>
+  <Step title="Download the files">
+    Select **Download .env** and **Download docker-compose.yml**. The `.env` contains your Worker token; add the provider key on your server.
+  </Step>
+  <Step title="Start the server">
+    Put `.env` and `docker-compose.yml` in the same folder and run `docker compose up -d` on your server. No public URL, port, or tunnel is needed; the server connects out to Firmngin.
+  </Step>
+  <Step title="Connect">
+    Firmngin verifies the connection automatically. When the server is active, the page shows it as connected and offers **Authorize** to open the self-hosted agent UI.
   </Step>
 </Steps>
 
-## 3. Deploy and save your token
-
-<Steps>
-  <Step title="Sign in to Cloudflare and deploy">
-    From your Worker folder, run:
-
-    ```bash
-    npx wrangler login
-    npx wrangler deploy
-    ```
-
-    Complete the browser sign-in and choose the correct Cloudflare account if prompted. This first deployment creates the Worker without an active schedule.
-  </Step>
-  <Step title="Add the token secret">
-    Run:
-
-    ```bash
-    npx wrangler secret put FIRMNGIN_AGENT_TOKEN
-    ```
-
-    Paste your Firmngin access token when prompted. Keep it out of `vars`, source code, screenshots, and repositories. See [Cloudflare secrets](https://developers.cloudflare.com/workers/configuration/secrets/) for more information.
-  </Step>
-  <Step title="Enable the schedule">
-    Replace the `triggers` section in `wrangler.jsonc` with:
-
-    ```jsonc
-    "triggers": {
-      "crons": ["0 1 * * *"]
-    }
-    ```
-
-    This runs **daily at 01:00 UTC**, which is **08:00 WIB (Jakarta)**. Cloudflare uses UTC, independently of your Firmngin profile timezone.
-
-    Save the file and deploy again:
-
-    ```bash
-    npx wrangler deploy
-    ```
-
-    The schedule becomes active after Cloudflare applies the change. For this guide, manage the schedule in this file and redeploy when you change it.
-  </Step>
-</Steps>
+The self-hosted agent UI opens at `http://localhost:8787`. Select **Sign in with Firmngin**; then in the Firmngin dashboard review the destination server, workspace, and signed-in account, and select **Allow** to open the chat.
 
 <Note>
-Schedule changes can take up to 15 minutes to propagate. Do not rely on execution at an exact second. See [Cloudflare Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/).
+  Setup and management live on the **AI Agents → Always-On Agent** page. Changing deployment mode deletes the current deployment, Worker tokens, agents, schedules, and runs for the workspace; see [Change or delete a deployment](#change-or-delete-a-deployment).
 </Note>
 
-## 4. Verify a scheduled run
+## 2. Create agents
 
-<Steps>
-  <Step title="Make sure the agent is enabled">
-    Enable the agent in Firmngin. Creating an agent alone does not create a schedule: the Worker and schedule from the previous steps must also be deployed.
-  </Step>
-  <Step title="Use a temporary test schedule if needed">
-    To test sooner, **replace** the daily schedule with `*/5 * * * *` and redeploy. This runs every five minutes after the schedule takes effect.
+Inside the Always-On chat, select **New agent**. Enter:
 
-    Once the test succeeds, replace it with `0 1 * * *` and redeploy again. Do not add the test expression as a second schedule. Each run uses AI budget.
-  </Step>
-  <Step title="Check the result in Firmngin">
-    After the scheduled time, open the agent's **History** and refresh. Find a run with the source **Schedule**, then open its details.
+| Field | Example |
+| --- | --- |
+| **Name** | `Morning digest` |
+| **What should this agent do?** | `Summarize yesterday's activity and list anything that needs attention.` |
+| **Provider** | The provider your runtime uses |
+| **Model** | Choose from the provider's models, or enter a model ID |
 
-    **Succeeded** together with an **Output** confirms that the agent finished its task. A successful Worker request only confirms that the request was accepted; check the final result in Firmngin.
-  </Step>
-</Steps>
+Select **Create and start chat**. You can create more than one agent. Each agent has its own conversation threads listed in the rail.
 
-## Everyday use
+## Chat, threads, and tasks
 
-- **Change the task:** update **Configure**. Task and model changes apply to newly accepted runs without redeploying the Worker. A run that was already accepted keeps its original task and model.
-- **Disable scheduled runs:** disable the agent in Firmngin to reject new scheduled requests. This does not cancel a task that is already running. The Cloudflare schedule still exists; remove it too if you want to stop the trigger. **Run now** remains available for manual testing.
-- **Replace a token:** create a new token, run `npx wrangler secret put FIRMNGIN_AGENT_TOKEN` again, and revoke the old token after the new connection works.
-- **Keep context current:** each agent uses its own conversation across runs. Update the task instructions when your project information changes.
-- **Check scheduling separately:** an enabled agent can accept scheduled requests, but that label does not confirm that your Worker is deployed or that its schedule is healthy. Verify a completed run with the source **Schedule**.
+- **New chat** starts a thread with an agent. Its first message gives the thread a title.
+- Mention a device or entity with `@` in a message to include it in the conversation.
+- The **Tasks** sidebar holds device monitors and follow-up tasks for the open agent. Use **Pause this task** / **Resume this task** to stop or restart one.
+- The **Schedule** sidebar holds recurring runs for the open agent. Select **New schedule** to add one.
+- Scheduled runs and monitor alerts appear in the agent's threads or system thread, so you can read them later without keeping the page open.
+
+## 3. Add device monitors
+
+A monitor tells you when something happens on a device. Create one from chat (ask the agent to tell you when a device goes offline or passes a limit) or from the **Tasks** sidebar with **New task**.
+
+In the form:
+
+| Field | What it does |
+| --- | --- |
+| **Name** | A short label for the rule |
+| **What you asked for** | Your original instruction, kept for reference |
+| **Type** | **Connection change**, **Unstable connection**, **Value crosses a limit**, **Condition held for a while**, **Offline reminder**, or a workspace source rule when the agent supports one |
+| **Device** | One device, or all devices in scope for a connection rule |
+| **Condition** | The reading to watch, a comparison (`>`, `≥`, `<`, `≤`, `=`, `≠`), and the value |
+| **Add condition** | Add up to 4 conditions on the same device and combine them with **All of these** (AND) or **Any of these** (OR) |
+| **Held for (minutes)** | For a held condition, how long it must stay true |
+| **Remind again every (minutes)** | For an offline reminder, how often to repeat while the device stays offline |
+| **Window** and **Changes** | For an unstable connection, the time window and number of state changes |
+| **Running** | Switches the rule on; a saved paused rule does not check yet |
+
+Open a task to see its status, pause or resume it, edit it, delete it, or read its **History** of events.
+
+<Note>
+  Monitors observe devices and report. They do not send device commands.
+</Note>
+
+## 4. Add schedules
+
+Schedules run an agent on its own. Open the **Schedule** sidebar and select **New schedule**. Enter a **Name**, choose a repeat:
+
+- **Every day**, **Weekdays (Mon–Fri)**, **Selected days**, **Every week**, **Every N minutes or hours**, or **Once at a date and time**.
+- Under **Advanced: use a cron expression**, enter a 5-field UTC cron expression such as `0 8 * * 1-5`.
+
+Times follow your profile timezone unless you enter a cron expression. Each schedule has an **Active** switch and shows its next run.
+
+## Agent settings
+
+Open an agent's settings from the gear on its row in the rail.
+
+- **Agent** — change the **Name**, **What should this agent do?**, **Provider**, **Model**, and **Effort**. For **Scheduled replies** and **Task alerts**, choose whether they go to **The chat they were set up in** or to a separate thread. Select **Save changes**.
+- **Tools** — turn paid AI tools on or off, choose the MCP scopes the agent can reach (for example **Read devices**, **Control devices**, **Read automations**, **Read entity logs**, **List agents**, **Schedule itself**, **Run other agents**, **Search knowledge**, **Read device billing**), and, when the provider is OpenRouter, enable **Web search & fetch**. Changes apply to the next run.
+- **Spending** — set an optional total cap on paid AI tool spend for the agent and see what each tool has used.
+- **Access** — create and revoke agent access tokens for running the agent from outside Firmngin, or deploy the Worker. Tokens are shown once.
+- **Status** — see the agent ID and configuration revision, or delete the agent.
+
+## Connect Telegram or Discord
+
+On the deployment view, open the **Connector** tab to chat with your Always-On agents from Telegram or Discord. Select **Add Telegram** or **Add Discord**, then choose the agent, enter the bot token, and the IDs of the people allowed to chat:
+
+- Telegram: the numeric **Telegram user ID**. Create the bot with `@BotFather` and start a private chat with it.
+- Discord: the **Application public key**, the **Allowed Discord user ID**, and the **Discord channel ID**. Install the bot in a private channel and paste the Interactions Endpoint URL into the Discord Developer Portal.
+
+Turn on **Send this agent's scheduled replies here** so scheduled runs can reply in that chat. Select **Connect**. Remove a connector from the same list when you no longer need it.
+
+## Change or delete a deployment
+
+- **Redeploy** updates the Worker to the current release from the deployment view.
+- The deployment view shows the Cloudflare account, the deployment's status, release, and subrequests per turn.
+- **Delete deployment** removes the Worker and its Firmngin records: agents, Worker tokens, connectors, schedules, runs, and chat records. You cannot undo it. On a self-hosted server, also stop the container.
 
 ## Troubleshooting
 
 | What you see | What to check |
 | --- | --- |
-| No **Schedule** run | Check the Worker deployment, cron expression, UTC time, and agent's enabled status. Allow time for schedule changes to propagate. |
-| HTTP `401` | Check the agent ID and token secret. Create a replacement if the token was lost or revoked. |
-| HTTP `403` | Enable the agent in Firmngin. |
-| HTTP `409` or no new run | A previous run may still be active, or a repeated request may conflict after task changes. A request rejected as busy is not queued for later. Check History and leave enough time between scheduled runs. |
-| HTTP `429` | Reduce the schedule frequency and wait before trying again. |
-| **Queued** or **Running** | The run has not finished. Keep History open for automatic updates, or use **Refresh**. Avoid starting another run immediately. |
-| **QUOTA_EXCEEDED** | Check and replenish your AI budget. |
-| **HITL_PENDING** | The task needs approval that scheduled runs cannot provide. Change the task instructions to request a text-only result. |
-| **TIMEOUT** | Firmngin could not confirm completion within the time limit. This does not confirm that execution stopped. Check History before starting another run. |
-| **Failed** | Open the run details for an explanation. You can also inspect Worker logs in Cloudflare or run `npx wrangler tail`. |
-
-<Tip>
-Start with one small task and an infrequent schedule. Make sure **Run now** produces a useful answer before relying on automatic runs.
-</Tip>
+| Worker stays offline after deploy | Confirm the Worker deployed in Cloudflare and the model key was saved; select **Check connection** again. |
+| Setup asks for a key | Confirm you deployed the release and saved the secret the dialog names in Cloudflare, then select **Check key**. |
+| Chat does not open | The Worker must be connected. Open **Manage deployment** to see the deployment status and diagnostics. |
+| A scheduled run does not start | Confirm the schedule is **Active**, the agent is enabled, and the next run time is in the future. |
+| A monitor does not fire | Open the task's **History** and confirm it is running, the device reports the reading, and the condition matches. |
+| The agent is waiting for approval | Approve or confirm the action in the chat; scheduled runs cannot approve actions for you. |
+| A connector does not deliver | Confirm the bot token, allowed user IDs, and bot permissions, and that the connector is listed as connected. |
+| Not enough AI budget | Top up your AI budget from [AI Agents](/ai-agents) and check the **Spending** tab. |

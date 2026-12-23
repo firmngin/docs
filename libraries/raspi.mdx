@@ -8,7 +8,7 @@ Use the Firmngin Python SDK on Linux-compatible devices such as Raspberry Pi, in
 
 ## Client vs AsyncClient
 
-Two entry points, one protocol — choose what fits your code:
+Two entry points, one protocol. Choose what fits your code:
 
 |  | `AsyncClient` | `Client` |
 | --- | --- | --- |
@@ -21,34 +21,33 @@ Both use `ClientConfig.from_file("keys.json")` and support the same events.
 
 ## Features
 
-- TLS, mTLS, and certificate validation (including dashboard `keys.json`)
-- E2EE (AES-GCM) enabled by default
-- LWT online/offline on connect and disconnect
-- Auto `request_init()` on connect
-- Typed events, entity publishing, batch updates, location, offline queue
+- TLS and mTLS with certificate validation, including the dashboard `keys.json`
+- Online and offline status on connect and disconnect
+- Automatic init request on connect
+- Typed events, entity publishing, batch updates, location, and an offline queue
 - Vending mode helpers on `Init` and `Event.DISPENSE` for SKU dispense handling
-- Payment metadata callbacks (`mop` / `moe` / `mos`) as raw JSON strings
-- Optional image upload via `firmngin[http]`
+- Payment metadata callbacks as raw JSON strings
+- Kiosk checkout over HTTP with the `firmngin[http]` extra
+- Optional image upload with the `firmngin[http]` extra
 
 OTA firmware updates are not available in the Python SDK.
 
 ## Requirements
 
-- Python 3.9\+
+- Python 3.9+
 - A `keys.json` file from the Firmngin dashboard
 
 ## Dependencies
 
-| Package | Purpose |
-| --- | --- |
-| `aiomqtt` | MQTT transport |
-| `cryptography` | TLS \+ E2EE encryption |
+`pip install firmngin` installs the SDK's runtime dependencies. The only optional extra is `http`, which adds `httpx` for image upload and kiosk checkout.
 
-Image upload: `pip install firmngin[http]`
+| Package | Required | Purpose |
+| --- | --- | --- |
+| `httpx` | No (`[http]` extra) | Image upload and kiosk checkout |
 
 ## Quickstart
 
-**Async** — for asyncio-based apps:
+**Async** for asyncio-based apps:
 
 ```python
 import asyncio
@@ -64,7 +63,7 @@ async def main():
 asyncio.run(main())
 ```
 
-**Sync** — for scripts without asyncio:
+**Sync** for scripts without asyncio:
 
 ```python
 from firmngin import Client, ClientConfig, Entity
@@ -74,6 +73,8 @@ with Client(ClientConfig.from_file("keys.json")) as client:
     client.push_entity(Entity("relay"), "on")
     client.run()
 ```
+
+Publish the current entity state once after connect, then only when the value changes. The platform keeps the last entity state, so a fixed timer adds traffic without adding information.
 
 ## Debug mode
 

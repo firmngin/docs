@@ -9,13 +9,15 @@ Enrollment is the second authentication mode. It binds a client installation to 
 
 Use enrollment when the app is distributed to user machines, when a leaked API key should not be enough to act as an existing installation, or when you need per-installation revocation. For a simple internal tool, the API key mode is usually enough.
 
+All endpoints require the `ota:read` scope. An API key without it gets `403 FORBIDDEN`.
+
 ## Endpoints
 
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
 | `POST` | `/enroll/challenge` | API key | Create a single-use enrollment challenge. |
 | `POST` | `/enroll` | API key | Register the installation public key and issue tokens. |
-| `POST` | `/token` | Refresh + DPoP | Rotate the refresh token and issue a new access token. |
+| `POST` | `/token` | Refresh token + DPoP | Rotate the refresh token and issue a new access token. |
 | `GET` | `/me` | DPoP | Read the current installation. |
 | `GET` | `/installations` | API key | List installations created by the key. |
 | `POST` | `/installations/{id}/revoke` | API key | Revoke one installation and its refresh tokens. |
@@ -26,6 +28,8 @@ Use enrollment when the app is distributed to user machines, when a leaked API k
 POST /api/saas/v1/flash/enroll/challenge
 Authorization: Bearer fng_pat_...
 ```
+
+Returns `201` with a single-use challenge bound to the API key and workspace. It expires after 5 minutes.
 
 ```json
 {
@@ -75,7 +79,7 @@ Content-Type: application/json
 }
 ```
 
-`signature` is the ES256 signature over **SHA-256(challenge)**. The public key must be P-256. One API key can have at most three active installations.
+Returns `201`. `signature` is the ES256 signature over **SHA-256(challenge)**, as 64 raw bytes (r followed by s) in base64url or base64. The public key must be an EC P-256 JWK. A challenge is single use. One API key can have at most three active installations; a fourth returns `409 QUOTA_EXCEEDED`, and enrolling a key that is already active returns `409 INVALID_STATE`. Access tokens last 15 minutes; refresh tokens last 30 days.
 
 ## DPoP request
 
@@ -85,7 +89,7 @@ Authorization: DPoP <access-token>
 DPoP: <proof-jwt>
 ```
 
-Proof claims: `htm`, `htu`, `iat`, `jti`, and `ath`. Proof header: `typ: "dpop+jwt"` and `jwk`.
+The proof JWT carries claims `htm` (the request method), `htu` (scheme, host and path, without query), `iat`, `jti`, and `ath` (the base64url SHA-256 of the access token). It must be signed with the enrolled ES256 key; its header carries `typ: "dpop+jwt"` and `jwk` (the public key). A proof older or newer than 60 seconds is rejected, and a `jti` cannot be reused for 5 minutes.
 
 ## Refresh
 
@@ -97,7 +101,7 @@ DPoP: <proof-jwt>
 { "refresh_token": "…" }
 ```
 
-The refresh proof omits `ath`. Refresh tokens rotate; reuse revokes the family.
+Returns `200` with `installation_id`, `access_token`, `token_type`, `expires_in` and a new `refresh_token`. The proof is signed by the same key and omits `ath` (there is no access token to hash). Refresh tokens rotate; replaying a rotated or expired token revokes the whole token family. Refresh also fails once the parent API key is revoked or expired.
 
 ## Installations
 
@@ -106,9 +110,11 @@ GET /api/saas/v1/flash/installations
 Authorization: Bearer fng_pat_...
 ```
 
+Returns the installations enrolled by this API key. Each row carries `id`, `workspace_id`, `api_token_id`, `key_thumbprint`, `app_name`, `app_version`, `build_hash`, `os`, `machine_hash`, `status`, `approved_at`, `last_seen_at`, `revoked_at`, `created_at` and `updated_at`.
+
 ```http
 POST /api/saas/v1/flash/installations/{id}/revoke
 Authorization: Bearer fng_pat_...
 ```
 
-Revocation invalidates the installation's access tokens on the next request and revokes its refresh tokens.
+Returns `{ "data": { "id": "…", "status": "revoked" } }`. Revocation invalidates the installation's access tokens on the next request and revokes its refresh tokens. Revoking or expiring the parent API key also stops every installation derived from it.

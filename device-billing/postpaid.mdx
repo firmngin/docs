@@ -52,21 +52,21 @@ Postpaid items can only be sold from devices in [Service Mode](/device-billing/s
 
 Open **Advanced Settings** in the catalog item editor when the device needs custom JSON alongside the service lifecycle.
 
-| Field | MQTT topic | When it is sent |
-| --- | --- | --- |
-| **On Postpaid Ready** | `/c/{device_secret_id}/mpp` | After the postpaid-ready parent `/pr`, before the device enters active service |
-| **On Active Service** | `/c/{device_secret_id}/moa` | After `/ds` reports `on_active_service` |
+| Field | When it is sent |
+| --- | --- |
+| **On Postpaid Ready** | After the postpaid-ready event, before the device enters active service |
+| **On Active Service** | After the device status enters `on_active_service` |
 
-Both fields accept a JSON object or an array of JSON objects. Metadata is optional; Firmngin does not publish the metadata topic when its field is empty.
+Both fields accept a JSON object or an array of JSON objects. Metadata is optional; Firmngin sends nothing when the field is empty.
 
-`/pr` carries the selected postpaid item as `{it, pc, oid, q}`. The quantity is always `1`. Firmngin creates the order and billing session, publishes `/pr`, publishes `/mpp` when configured, and then changes the device state to `on_active_service`.
+When a postpaid order starts, Firmngin creates the order and billing session, sends the postpaid-ready event with the selected item, price, order code, and quantity `1`, sends **On Postpaid Ready** metadata when configured, and then changes the device state to `on_active_service`.
 
-The Arduino `Payments` object exposes `isPostPaid()` and `isPrePaid()` as mutually exclusive booleans. For `/pr`, `isPostPaid()` is `true` and `isPrePaid()` is `false`. The Python `Payment` object exposes the equivalent `is_post_paid=True` and `is_pre_paid=False`. For prepaid `/pp` and `/pm` messages, these values are reversed. Payment type is independent from the pending and success flags.
+The Arduino `Payments` object exposes `isPostPaid()` and `isPrePaid()` as mutually exclusive booleans. For a postpaid-ready event, `isPostPaid()` is `true` and `isPrePaid()` is `false`. The Python `Payment` object exposes the equivalent `is_post_paid=True` and `is_pre_paid=False`. For prepaid payment events, these values are reversed. Payment type is independent from the pending and success flags.
 
-`/moa` is separate from `/mpp` and `/mos`. It can be configured for prepaid or postpaid items because both payment modes can enter active service. Firmngin publishes the parent `/ds` status first, then publishes `/moa` only when **On Active Service** metadata exists.
+**On Active Service** is separate from **On Postpaid Ready** and **On Success Payments**. It can be configured for prepaid or postpaid items because both payment modes can enter active service. Firmngin sends the device status first, then sends the **On Active Service** metadata only when it exists.
 
 <Warning>
-  Treat `/ds` as the authoritative service state. Metadata delivery does not replace the `on_active_service` state, and a metadata failure does not roll back a service that is already active.
+  Treat the device status `on_active_service` as the authoritative service state. Metadata delivery does not replace the `on_active_service` state, and a metadata failure does not roll back a service that is already active.
 </Warning>
 
 ## Configure a price rule

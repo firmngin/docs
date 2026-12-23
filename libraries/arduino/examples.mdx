@@ -5,15 +5,13 @@ description: "Available Firmngin Arduino examples and when to use each one"
 
 The Firmngin Arduino repository includes example sketches for common device patterns. Start with the smallest example that matches your device, then add features only when needed.
 
-\[image:Arduino examples folder with basic, MQTT, OTA, GPS, camera, and Device Billing examples\]
-
 ## Setup pattern
 
 Most examples follow this setup:
 
 - Include `firmngin.h` from the installed library.
 - Put `keys.h` next to the sketch.
-- Configure Wi-Fi or another supported network client.
+- Configure Wi-Fi or Ethernet.
 - Upload the sketch with Arduino IDE or PlatformIO.
 - Watch Serial output during first connection.
 
@@ -21,32 +19,31 @@ Most examples follow this setup:
 
 | Example | Use it for |
 | --- | --- |
-| `BasicExample` | First Firmngin connection and basic device state handling. |
-| `PushStateExample` | Sending entity values from firmware. |
-| `ReceiveStateExample` | Receiving entity commands from Firmngin. |
+| `BasicExample` | First Firmngin connection, entity commands, and basic device state handling. |
+| `PushStateExample` | Sending entity values with `pushEntity()` and `pushBatchEntities()`. |
+| `ReceiveStateExample` | Receiving entity commands from Firmngin and driving GPIO. |
 | `BatchStateExample` | Sending multiple entity values in one update. |
-| `SensorExample` | Sensor-style telemetry. |
-| `BasicMonetizeExample` | Basic paid device flow. |
+| `SensorExample` | Sensor-style telemetry with a DHT22 sensor. |
+| `DeviceBillingExample` | Payment, verification, and device state callbacks. |
 | `VendingMachineExample` | Serial-debug vending flow: detect business mode and dispense SKUs. No entities. |
-| `DisplayPINExample` | Showing a verification PIN on device display or Serial. |
+| `DisplayPINExample` | Showing a verification PIN on Serial. |
 | `ActiveSessionEndExample` | Ending an active paid session from firmware logic. |
+| `TerminalQR` | Terminal mode: request a QRIS payment for an amount and cancel it. |
 | `OTAUpdateExample` | Firmware update checks and OTA install flow. |
 | `GPSTrackerExample` | GPS tracking with location updates. |
-| `CameraUploadExample` | Uploading camera images to Firmngin. |
-| `GenericCameraExample` | Generic camera integration pattern. |
-| `MqttOnlyExample` | Using bundled PubSubClient without Firmngin device credentials. |
-| `MqttClientExample` | Firmngin platform MQTT plus a second broker client. |
-| `EthernetExample` | Using an external network client instead of Wi-Fi. |
-| `PersistentQueueExample` | Queueing state when the device cannot send immediately. |
-
-## MQTT-only mode
-
-Use `MqttOnlyExample` only when the firmware needs MQTT to another broker without Firmngin device credentials, entities, payments, or `Firmngin.begin()`.
-
-<Note>
-  For Firmngin-connected devices, use the Firmngin client lifecycle with `begin()` and `loop()`.
-</Note>
+| `CameraUploadExample` | Capturing and uploading images from an ESP32-CAM. |
+| `GenericCameraExample` | Uploading image data from any camera source. |
+| `AudioStreamExample` | Playing streamed audio clips on an I2S speaker. |
+| `AudioInputStreamExample` | Push-to-talk recording from an INMP441 microphone. |
+| `EthernetExample` | Using Ethernet instead of Wi-Fi. |
+| `BasicFleetFactory` | Factory firmware for mass production with identity injected at provisioning. |
 
 ## Repository
 
 Open the source examples in [firmngin/Firmngin-Arduino](https://github.com/firmngin/Firmngin-Arduino/tree/main/examples).
+
+## See also
+
+- [Arduino overview](/libraries/arduino)
+- [Installation](/libraries/arduino/installation)
+- [Entities and State](/libraries/arduino/entities)

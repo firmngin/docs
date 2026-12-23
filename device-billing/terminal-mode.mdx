@@ -47,8 +47,6 @@ Terminal mode is supported on Python and Arduino devices, as shown in the **Busi
 
 The dashboard confirms the change after it is saved.
 
-\[image:Business Mode card with Terminal selected\]
-
 When a device uses Terminal mode:
 
 - The public store page is disabled. Visitors who open it see that the store page is disabled, and no orders can be placed from it.
@@ -81,7 +79,7 @@ If the merchant entered the wrong amount, cancel the pending transaction instead
 | Another QR code is still pending on the device | Wait for it to be paid, or cancel it |
 | The amount is below IDR 1,000, above IDR 99,999,999, or has decimals | Enter a whole amount within the limits |
 | The device is not idle, for example in maintenance | Return the device to idle |
-| The merchant cannot accept transactions, for example because the plan quota is exhausted or the merchant is disabled | Resolve the merchant status, see [Plan limits](/device-billing#plan-limits) |
+| The merchant cannot accept transactions, for example because its workspace is read-only or the merchant is suspended or dormant | Resolve the merchant status, see [When a merchant cannot take orders](/device-billing#when-a-merchant-cannot-take-orders) |
 | The device is no longer in Terminal mode | Switch the device back to **Terminal** |
 
 ## Transactions
@@ -93,8 +91,6 @@ Open a transaction to see its status, time, and the payment and transaction proc
 - See the QRIS code that the customer still needs to scan.
 - Select **Cancel** to invalidate the QR code so the customer can no longer pay it.
 - Select **Simulate payment** to mark the payment as paid without real money. This option only appears for test/debug merchants, where supported.
-
-\[image:Terminal Transactions list and transaction detail with the QRIS code, Cancel, and Simulate payment actions\]
 
 <Warning>
   Cancelling cannot be undone. A transaction that is already paid cannot be cancelled.

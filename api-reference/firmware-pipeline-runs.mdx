@@ -5,15 +5,15 @@ description: "HTTP API for OTA workflow runs and fleet rollout control"
 
 Base path: `/api/v1/firmware-pipeline-runs`
 
-All endpoints require authentication and a `workspace_id` query parameter (or resolved from session context).
+These endpoints use the signed-in dashboard session (`Authorization: Bearer <session-token>`) and require a `workspace_id` query parameter. Only the workspace owner can approve, pause, resume, promote, abort, cancel, or retry a run. Request and response bodies are JSON.
 
 ## List workflow runs
 
-```
-GET /api/v1/firmware-pipeline-runs?workspace_id={uuid}&limit=20&page=1
+```text
+GET /api/v1/firmware-pipeline-runs?workspace_id={uuid}&page=1&limit=20
 ```
 
-Returns rollout plans and standalone batch runs. Fleet rollouts include:
+Returns rollout plans and standalone batch runs within the workspace's data-retention window.
 
 | Field | Description |
 | --- | --- |
@@ -21,55 +21,66 @@ Returns rollout plans and standalone batch runs. Fleet rollouts include:
 | `fleet_progress_percent` | Fleet-wide completion percent. |
 | `rollout_strategy` | `all_at_once`, `canary`, or `staged_expand`. |
 | `rollout_phase` | `canary`, `expand`, or `full`. |
-| `expand_stages` | Configured stage percents. |
+| `expand_stages` | Configured stage percentages. |
 | `current_target_percent` | Active stage percent. |
-| `wave_index` | Latest wave number (on wave child runs). |
+| `wave_index` | Latest wave number. |
+| `status` | `pending_approval`, `running`, `awaiting_promotion`, `paused`, `completed`, `failed`, or `aborted`. |
+
+The response is `{ "data": [...], "total": n, "page": 1, "limit": 20, "offset": 0, "retention_cutoff": "..." }`.
 
 ## Get workflow run detail
 
-```
+```text
 GET /api/v1/firmware-pipeline-runs/{id}?workspace_id={uuid}
 ```
 
-Returns summary plus per-device logs for batch runs. Rollout plan IDs return fleet summary (device list may be empty at plan level; open wave runs for device detail).
+Returns the run summary plus per-device logs in `devices`. Rollout plan IDs return the fleet summary; the device list can be empty at plan level, so open the wave runs for device detail.
 
 ## Approve rollout
 
-```
+```text
 POST /api/v1/firmware-pipeline-runs/{id}/approve?workspace_id={uuid}
 ```
 
-Requires the workspace owner. Creator cannot approve own run.
+Requires the workspace owner. The run's creator cannot approve their own run (`403`).
 
 ## Pause rollout
 
-```
+```text
 POST /api/v1/firmware-pipeline-runs/{id}/pause?workspace_id={uuid}
 ```
 
 ## Resume rollout
 
-```
+```text
 POST /api/v1/firmware-pipeline-runs/{id}/resume?workspace_id={uuid}
 ```
 
+## Promote rollout
+
+```text
+POST /api/v1/firmware-pipeline-runs/{id}/promote?workspace_id={uuid}
+```
+
+Promotes a plan in `awaiting_promotion` to the full-fleet stage. Returns `409 INVALID_STATE` when the plan is not awaiting promotion, the artifact changed or is no longer deployable, or a rollback was detected on canary devices.
+
 ## Abort fleet rollout
 
-```
+```text
 POST /api/v1/firmware-pipeline-runs/{id}/abort?workspace_id={uuid}
 ```
 
 ## Cancel batch run
 
-```
+```text
 POST /api/v1/firmware-pipeline-runs/{id}/cancel?workspace_id={uuid}
 ```
 
-Use for scheduled or small non-fleet batch runs. Fleet rollouts should use **abort**.
+Use for scheduled or small non-fleet batch runs. Fleet rollouts should use **abort**. Returns the run detail in `data`.
 
 ## Retry failed devices
 
-```
+```text
 POST /api/v1/firmware-pipeline-runs/{id}/retry?workspace_id={uuid}
 Content-Type: application/json
 
@@ -79,9 +90,11 @@ Content-Type: application/json
 }
 ```
 
+Requires the workspace owner. `device_ids` is required.
+
 ## Deploy firmware (creates run)
 
-```
+```text
 POST /api/v1/firmwares/{firmware_id}/batch-deploy?workspace_id={uuid}
 Content-Type: application/json
 
@@ -92,4 +105,14 @@ Content-Type: application/json
 }
 ```
 
-Template deploy creates a fleet rollout plan when the compatible fleet exceeds one wave.
+| Field | Description |
+| --- | --- |
+| `device_ids` | Devices to update. Required unless `device_template_id` or `rollout_groups` is sent. |
+| `device_template_id` | Target every compatible device on this template. |
+| `scheduled_at` | Optional RFC 3339 start time. |
+| `rollout_group_mode`, `rollout_failure_policy` | Optional; require `rollout_groups`. |
+| `rollout_groups` | Optional list of `{ "name", "device_ids", "scheduled_at", "timezone" }` groups. |
+
+Requires the workspace owner. A template deploy creates a fleet rollout plan when the compatible fleet exceeds one wave. `400 INVALID_INPUT` for an invalid body or scheduled time, `409 INVALID_STATE` for an inactive firmware that cannot be deployed over OTA.
+
+Rollout control (`pause`, `resume`, `promote`, `abort`) returns the plan summary in `data` with `id`, `status`, `rollout_strategy`, `rollout_phase`, `target_device_count`, `fleet_success_count`, `fleet_failed_count`, `fleet_skipped_count`, `current_target_percent`, `wave_index`, `progress_percent`, and `expand_stages`.

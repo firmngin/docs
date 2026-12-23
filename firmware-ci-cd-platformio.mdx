@@ -74,7 +74,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: firmngin/ota@v1.1.3
+      - uses: firmngin/ota@v1.1.6
         with:
           token: ${{ secrets.FIRMNGIN_API_TOKEN }}
           device-template-id: ${{ vars.FIRMNGIN_DEVICE_TEMPLATE_ID }}
@@ -97,7 +97,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: firmngin/ota@v1.1.3
+      - uses: firmngin/ota@v1.1.6
         with:
           token: ${{ secrets.FIRMNGIN_API_TOKEN }}
           device-template-id: ${{ vars.FIRMNGIN_DEVICE_TEMPLATE_ID }}
@@ -127,7 +127,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: firmngin/ota@v1.1.3
+      - uses: firmngin/ota@v1.1.6
         with:
           token: ${{ secrets.FIRMNGIN_API_TOKEN }}
           device-template-id: ${{ vars[matrix.template-var] }}
@@ -217,7 +217,7 @@ jobs:
             ~/.platformio
           key: platformio-${{ runner.os }}-${{ hashFiles('**/platformio.ini') }}
 
-      - uses: firmngin/ota@v1.1.3
+      - uses: firmngin/ota@v1.1.6
         with:
           token: ${{ secrets.FIRMNGIN_API_TOKEN }}
           device-template-id: ${{ vars.FIRMNGIN_DEVICE_TEMPLATE_ID }}
@@ -243,7 +243,7 @@ Fix compile errors locally first — CI will fail on the same issues.
 For one device without a template:
 
 ```yaml
-- uses: firmngin/ota@v1.1.3
+- uses: firmngin/ota@v1.1.6
   with:
     token: ${{ secrets.FIRMNGIN_API_TOKEN }}
     device-secret-id: ${{ secrets.FIRMNGIN_DEVICE_SECRET_ID }}

@@ -1,0 +1,81 @@
+---
+title: "Automation notifications"
+description: "Send an in-app notification, an email, or a webhook when an automation runs"
+---
+
+Use a **Send Notification** node in an automation to tell you when something happened. The automation can notify you in the app, by email, through your workspace webhooks, or any combination of the three.
+
+## Add a Send Notification node
+
+<Steps>
+  <Step title="Open the automation">
+    In the Firmngin dashboard, open **Automations** and open the automation you want to edit.
+  </Step>
+  <Step title="Add the node">
+    In the editor toolbox, select **Send Notification**. Connect it after the node or branch that should send the message.
+  </Step>
+  <Step title="Write the message">
+    Enter a **Title** and, optionally, a **Message**. Use **Insert a value** to add a reading or a result from an earlier node.
+  </Step>
+  <Step title="Choose where to send it">
+    Under **Send to**, select one or more channels: **In-app**, **Email**, and **Webhook**. Select at least one channel.
+  </Step>
+  <Step title="Set the limit and save">
+    Under **Send at most once every**, set the cooldown, then save and enable the automation.
+  </Step>
+</Steps>
+
+## Message and options
+
+| Option | What it does |
+| --- | --- |
+| **Title** | Required, one line. Up to 120 characters after inserted values are rendered. |
+| **Message (optional)** | Body text. Up to 1,000 characters after inserted values are rendered. |
+| **Send to** | **In-app**, **Email**, and **Webhook**. Any combination, at least one. |
+| **Send at most once every** | The cooldown. From 1 minute to 24 hours; the default is 10 minutes. Stored in seconds. |
+| **Show error output** | Adds an error branch to the node so a later step can handle a failed send. |
+
+Inserted values show the latest reading when the notification is sent. A value that is missing renders as `n/a`. Internal values are never inserted.
+
+The node never triggers the automation and never sends a device command.
+
+## Where notifications go
+
+- **In-app** — an alert appears in the dashboard's notification list.
+- **Email** — an email goes to your account email address.
+- **Webhook** — the notification is sent to the workspace webhooks you set up under **Webhooks**. It is an `automation.notification` event. If the workspace has no webhook endpoint, the webhook channel reports **No webhook set up** and is not counted as a failure.
+
+## Cooldown
+
+**Send at most once every** sets the minimum time between notifications from the same node of the same automation. The default is **10 minutes**, and you can choose from **1 minute to 24 hours**.
+
+While the cooldown has not passed, a later run of that node is skipped and the trace reports **Not sent: the time limit between notifications has not passed yet**. The cooldown applies per automation and node, not per message text.
+
+## Delivery results in the trace
+
+After a live run, the **Execution trace** shows what happened to the notification:
+
+| Text | Meaning |
+| --- | --- |
+| **In-app: sent** | The in-app alert was created. |
+| **In-app: failed** | The in-app alert could not be created. |
+| **Email: sent** | The email was sent to your account email. |
+| **Email: failed** | The email could not be sent. |
+| **Email: hourly email limit reached** | Your account has used up its email sends for this hour. |
+| **Webhook: on its way** | The webhook notification was queued for delivery. |
+| **Webhook: failed** | The webhook notification could not be queued. |
+| **Webhook: no webhook set up** | The workspace has no webhook endpoint. |
+| **Already sent in this run** | The same run reached the node again. |
+
+If every selected channel fails, Firmngin releases the cooldown so a later run can try again.
+
+## Limits
+
+- The same node sends at most once per run.
+- Email sends are capped per account per hour. When the cap is reached, the email channel reports **Hourly email limit reached** and the other channels still deliver.
+- An experiment does not send notifications. Only live runs send them.
+
+## Related
+
+- [Automations](/automations) — build and edit the workflow
+- [Live Debug and execution trace](/automations/live-debug) — see how each run and notification went

@@ -5,25 +5,21 @@ description: "Available checkout payment channels and user-facing fee notes"
 
 Payment channels define how customers can pay during checkout. Merchants can choose which channels appear on the public checkout page, as long as the merchant is eligible and the provider channel is available.
 
-[image:merchant payment channel settings with QRIS, e-wallet, and virtual account options]
-
 <Note>
   Real customer payments require an approved live merchant. Test/debug merchants can be used for setup, but should not be used to collect real payments.
 </Note>
 
 ## Available channels
 
-QRIS is the default channel and stays enabled. Based on the current frontend merchant settings, these channels are available:
+QRIS is the default channel and stays enabled. The channel picker in the merchant settings is built from the live channel catalog, so the channels shown there are the ones currently offered. The catalog groups channels by type, such as QR, E-Wallet, Virtual Account, and Card.
 
-| Channel type | Channels currently available | Payment method fee | Processing fee |
-| --- | --- | --- | --- |
-| QR | QRIS | 0.70% including VAT | Rp 4,000 |
-| E-wallet | DANA, OVO, LinkAja, AstraPay, JeniusPay | About 1.50% - 4.00% | Rp 4,000 |
-| Virtual Account | BJB, BNI, BRI, BSI, BSS, CIMB, Mandiri, Permata | Rp 9,000 per successful transaction | Rp 4,000 |
+Each channel card in the picker shows its payment method fee, the amount range it accepts, and its estimated settlement time. Select **Simulate** on a channel to see an example breakdown for an IDR 100,000 item: the platform fee, the PPN on the platform fee, what the customer pays, the channel MDR, and the merchant settlement.
 
 ## Fee timing
 
-Channel fees are deducted after the transaction is successfully settled. Settlement time varies by bank or e-wallet provider and is commonly shown as around 7-14 business days.
+The platform fee and its PPN are added to what the buyer pays at checkout. The channel MDR is deducted from the merchant settlement.
+
+Channel fees are deducted after the transaction is successfully settled. Settlement time varies by bank or e-wallet provider and is shown on each channel card.
 
 For [Terminal Mode](/device-billing/terminal-mode) payments, the customer pays exactly the amount entered on the device. No fees are added to that amount, and applicable fees are deducted from the merchant's settlement instead.
 
@@ -31,4 +27,4 @@ The customer checkout only shows channels selected by the merchant. If a channel
 
 ## Unavailable options
 
-Some channel names may appear in the merchant settings screen as unavailable options. Those channels should not be promised to customers until they are enabled for the merchant.
+Some channel names may appear in the merchant settings screen as unavailable options, with the reason shown. Those channels should not be promised to customers until they are enabled for the merchant.

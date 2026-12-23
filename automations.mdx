@@ -1,74 +1,95 @@
 ---
 title: "Automations"
-description: "Create device workflows that react to events, schedules, conditions, and AI decisions"
+description: "Build device workflows from triggers, conditions, schedules, AI nodes, and actions"
 ---
 
-Automations let you connect device events, conditions, schedules, and actions into a workflow. Use them when a device should react automatically without an operator watching the dashboard all day.
-
-[image:automation editor with device trigger, condition, action, schedule, and execution trace]
+Automations connect device events, conditions, schedules, and actions into a workflow. Use them when a device should react on its own without someone watching the dashboard.
 
 ## What automations are for
 
-Use automations for workflows such as:
+Use automation templates for common workflows:
 
-- Turn on a relay when a sensor value reaches a threshold.
-- Send a command to a device on a schedule.
-- Check multiple conditions before running an action.
-- Run different actions depending on device state.
-- Use AI to classify, decide, or process information before continuing.
-- Stop or continue a device workflow based on an execution result.
+- Control a device from another device's trigger.
+- Send a notification when a sensor reading passes a limit.
+- Branch actions above and below a temperature threshold.
+- Let an event reach a device action only during working hours.
+- Route automatic and manual modes with a switch.
+- Run two branches in parallel, then wait for both to finish.
+- Capture a camera frame, check it, and act on the result.
+- Read a meter photo, summarize a voice note, or play a scheduled announcement.
 
 ## Main views
 
-The Automations page has two main views:
+The **Automations** page has two views, switchable under **View mode**:
 
 | View | Use it for |
 | --- | --- |
-| Table | Search, enable, disable, duplicate, delete, and open automations. |
-| Calendar | Review scheduled automations in a time-based view. |
+| **Table** | Search, filter by status, create, duplicate, delete, and open automations. |
+| **Calendar** | Review scheduled automations in a time-based view. |
 
-An automation can be active or inactive. Inactive automations stay saved but should not run until they are enabled again.
+Use **Create automation** to start from scratch, or **Use existing templates** to preview a ready-made graph and customise it for your devices.
+
+## Create an automation
+
+When you create an automation, choose one of two editors:
+
+- **Form based** — fill in devices, triggers, conditions, and actions step by step.
+- **Drag and drop** — connect triggers, logic, and actions on a canvas.
+
+Open an existing automation: one built with the form reopens as a form until the canvas has changed it. Add `?view=canvas` to the automation URL to open the canvas directly.
 
 ## Automation editor
 
-The editor is a canvas where you connect nodes. Each node has a role in the workflow.
+The editor has two tabs: **Automation Editor** and **Execution trace**. The **Automation Editor** tab is a canvas where you connect nodes.
 
-| Node type | What it means |
+| Node | What it does |
 | --- | --- |
-| Device trigger | Starts the automation when a device value or state changes. |
-| Device action | Sends an action or state change to a connected device. |
-| Condition or compare | Checks a value and chooses the next path. |
-| Schedule | Starts the automation at a configured time. |
-| Time window | Allows a workflow only within a selected time range. |
-| Flow nodes | Split, merge, or route the workflow. |
-| AI nodes | Use AI for classification, decision, image processing, or agent-style tasks. |
-| Sticky note | Adds a note on the canvas for documentation only; it is not executed. |
+| **Device Trigger** | Starts the automation when a device value or state changes. |
+| **Device Action** | Sends an action or state change to a connected device. |
+| **Aggregate** | Computes `avg`, `median`, `min`, `max`, `sum`, `count`, `last`, or `first` over a time window of one entity. |
+| **Compare** | Compares a value with a target, or compares groups of conditions, and routes on the result. |
+| **Switch** | Routes to different paths based on the value of a field. Rules run top to bottom; a rule hidden by an earlier one is flagged. |
+| **AND** / **OR** | Requires all or at least one connected input to be true. |
+| **Schedule** | Starts the automation at a chosen time and repeat. |
+| **Time Window** | Allows a workflow only inside or outside selected dates and times. |
+| **Fan Out** | Starts several branches from the same point. |
+| **Fan In** | Waits for branches to complete before continuing. |
+| **Delay** | Pauses the workflow for a configured time. |
+| **LLM Completion** | Makes a one-shot AI call for classification, decision, or content generation. |
+| **AI Agent** | Runs a multi-turn AI agent with tools for more complex tasks. |
+| **Send Notification** | Notifies you in the app, by email, or through your webhooks. See [Automation notifications](/automations/notifications). |
+| **Object Detection** / **Object Count** / **OCR V1** | Reads a camera image: detects objects, counts them, or extracts a value. |
+| **Image Restoration** / **Upscale Image** | Processes an image before a later image or AI node reads it. |
+| **Speech to Text** / **Text to Speech** | Transcribes a recording, or speaks text through a device. |
+| **Sticky Note** | Adds a note on the canvas for documentation only; it is not executed. |
 
-[image:automation node picker grouped by device, logic, schedule, flow, and AI]
+Use **Advanced** on the canvas to set the **Echo suppression window** (seconds for which the automation ignores the device state change it caused itself; default 5) and **Stop on node failure**.
 
-## Schedules
+The **Automation status** switch enables or disables the automation. While it is off, the automation never runs.
 
-Schedules can run an automation without waiting for a device event. The current editor supports common repeat choices such as daily, weekly, monthly, yearly, once, and custom date selections.
+### Schedules
 
-For scheduled automations, choose the time and timezone carefully. If a schedule depends on a specific date, day of week, or day of month, review it in the calendar view before relying on it.
+A **Schedule** node starts the workflow by time. Choose a timezone, a time, and a **Repeat** option: **Daily**, **Weekly**, **Monthly**, **Yearly**, **Once**, or **Custom**. Use the **Calendar** view to review scheduled automations.
 
-## Testing and traces
+### Device command confirmation
 
-Use **Test Automation** before relying on a workflow in production. The editor can listen for live execution events and show which steps ran, which path was taken, and whether the result succeeded or failed.
+Device actions send commands without waiting for the device to answer. On a live run the trace reports a command that was dropped or failed to publish, and it flags a device that did not confirm execution.
 
-The **Execution trace** tab shows past runs for an automation. It helps answer:
+### Executions
 
-- Did the automation run?
-- Which node ran first?
-- Which condition path was selected?
-- Did any step return an error?
-- What was the final result?
+The **Execution trace** tab shows past runs for the automation. For each run it shows the steps that ran and their order, the path taken, the inputs and outputs of each node, and whether the run completed or failed. Open a run to inspect it, and use **Prev** and **Next** to step between executions. Execution statuses are **Running**, **Completed**, **Failed**, **Cancelled**, **Superseded**, **Interrupted**, and **Skipped**; filter the list by status.
 
-[image:execution trace timeline showing successful and failed automation steps]
+## Live Debug and experiments
+
+**Live Debug** shows a running automation's execution steps as they happen. It needs the automation to be enabled. In Live Debug:
+
+- **Trace** and **Timing** views show each step, its duration, and the path taken.
+- **Experiment** off: the automation runs against live device events and publishes real device commands.
+- **Experiment** on: test the graph with entered device trigger values without sending device commands. Device actions, webhooks and notifications are mocked, delays run in real time unless **Skip delay waits** is on, and AI usage is still charged.
 
 ## AI and knowledge bases
 
-Some automation nodes can use AI. AI nodes can classify information, make decisions, process images, or run an agent-style task. When knowledge bases are selected, the AI node can use uploaded knowledge as context.
+Some nodes call AI. **LLM Completion**, **AI Agent**, and the image and audio nodes use the model you choose. **AI Agent** can use connected tools, search a workspace knowledge base, and use the MCP scopes selected for the node.
 
 Use AI nodes when rule-based logic is not enough. For deterministic device safety rules, prefer clear conditions and device actions.
 
@@ -76,13 +97,19 @@ Use AI nodes when rule-based logic is not enough. For deterministic device safet
 
 Before enabling an automation:
 
-- Confirm every device and entity is selected correctly.
+- Confirm the device and entity selected for every trigger and action.
 - Make sure the first trigger is intentional.
-- Check schedule timezone if the automation runs by time.
-- Test the automation and review the trace.
-- Keep the automation inactive until the result is expected.
-- Use clear names and descriptions so other workspace members understand the workflow.
+- If the automation runs by time, check the schedule timezone and repeat.
+- Test with **Live Debug** or an experiment and review the trace.
+- Keep the automation off until the result is what you expect.
+- Use clear names so other workspace members understand the workflow.
 
 <Note>
   Automations belong to a workspace. Members only see and manage automations in the workspaces they can access.
 </Note>
+
+## Related
+
+- [Live Debug and execution trace](/automations/live-debug) — watch a run, read history, and replay
+- [Test an automation with an experiment](/automations/simulations) — dry-run the graph with entered values
+- [Automation notifications](/automations/notifications) — the Send Notification node, cooldowns, and delivery
