@@ -169,6 +169,7 @@
                   "libraries/arduino/examples"
                 ]
               },
+              "libraries/esp-idf",
               {
                 "group": "Python SDK",
                 "root": "libraries/raspi",
