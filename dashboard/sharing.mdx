@@ -1,0 +1,71 @@
+---
+title: "Shared dashboards"
+description: "Create read-only dashboard share links, protect them with a password, and control live data and expiry"
+---
+
+A dashboard share is a read-only link to one dashboard. Anyone with the link can view it without a Firmngin account. Shares are managed per workspace and do not expose orders, payments, or other workspace pages.
+
+## Create a link
+
+1. Open the dashboard you want to share.
+2. Select **Share** in the toolbar to open **Share dashboard**.
+3. Pick the dashboards under **Dashboards to share**. Each selected dashboard gets its own link.
+4. Set **Password** if the link should ask for one. Leave it empty for anyone with the link.
+5. Choose **Link expires**: **1 hour**, **24 hours**, **7 days**, **30 days**, **Never**, or **Custom date and time**.
+6. Turn **Live data** on or off:
+   - **On** — the viewer receives live entity values.
+   - **Off** — the viewer shows a snapshot instead of updating live.
+7. Select **Create link** or **Create N links**, then copy the generated link.
+
+## What the viewer sees
+
+The viewer page shows the shared dashboard read-only. A header button opens **Fullscreen**, and the page status reads **Live**, **Live · some values are stale**, or **Snapshot**. Controls cannot be changed, and the edit, theme, and history buttons are hidden.
+
+- The link shows the dashboard layout as it was when the page loaded.
+- Live values update for the entities bound in the layout that the viewer's screen size renders.
+- A dashboard layout saved for phones is used below 768 px width; the share has no fallback to desktop cards on a phone.
+- Stale values stay visible and are marked stale.
+- Without live data, values are shown once and do not update.
+
+## Password and expiry
+
+- A password share asks for the password on first open. **View dashboard** unlocks it.
+- Unlocking issues an access pass that lasts two hours. After that the viewer asks for the password again.
+- Password attempts are limited to five per link and client address in fifteen minutes.
+- A password change invalidates existing access passes.
+- When a link expires or is revoked, the viewer shows **This link has expired** or **This link has been revoked** and stops updating.
+
+## Manage existing links
+
+Open **Settings → Dashboard Shares** to see every link in the workspace. The table shows **Dashboard**, **Link**, **Status**, **Password**, **Realtime**, **Expiry**, **Created**, **Last viewed**, and **Views**, and lets you:
+
+| Action | Effect |
+| --- | --- |
+| **Copy link** | Copy the full viewer URL. |
+| **Open** | Open the viewer page. |
+| **Edit** | Change password, expiry, or **Live data**. |
+| **Revoke** | End access immediately. The link stays in the list. |
+| **Delete** | Permanently delete the link. |
+
+**Share dashboard** also has an **Existing links** tab listing active and revoked links for the workspace. Filter the settings page by **Active**, **Expired**, **Revoked**, or **All**, and search by dashboard name.
+
+Views count page loads; live streaming connections do not add a view. **Last viewed** shows **Never** until the link is opened.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Password length | 72 bytes |
+| Unlock attempts | 5 per link and client address per 15 minutes |
+| Access pass lifetime | 2 hours |
+| Chart history entities per request | 20 |
+| Chart history points per request | Up to 500, default 120 |
+| Chart history range | From the time the link was created to now |
+
+A shared dashboard's charts can read history only for entities the shared layout renders, and only from the moment the link was created. Earlier history is not reachable through the link.
+
+## Related
+
+- [Dashboard overview](/dashboard/overview)
+- [History and charts](/dashboard/history-and-charts)
+- [Workspaces](/billing/workspaces)

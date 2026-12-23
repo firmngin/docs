@@ -1,0 +1,58 @@
+---
+title: "Locations"
+description: "Organise devices in a nested location tree and filter the Device Registry by location"
+---
+
+A workspace has one location tree. Each location can contain sublocations and devices. Locations are independent of GPS position and map coordinates; they describe where a device belongs, such as a building, floor, room, or site.
+
+## Open the location tree
+
+Open **Devices → Device Registry**. The **Locations** sidebar shows **All Devices** as the root with your location tree below it.
+
+- Select a location to show only devices in that location and its sublocations.
+- Select **All Devices** to clear the filter.
+- Use **Find a location** to search the tree by name.
+- Select **Hide locations** to collapse the sidebar. The current location is shown in the filter row; select it or **All Devices** to clear the filter.
+- On narrow screens the tree opens in a **Locations** drawer.
+- Drag the sidebar edge to resize it; double-click the handle to reset the width.
+
+The location filter is kept in the page URL as `location_tree` or `locations`, so a filtered view can be refreshed or bookmarked.
+
+## Create and manage locations
+
+Locations are managed from the **Locations** sidebar and from a device's **Device Locations** window.
+
+| Action | Where | What it does |
+| --- | --- | --- |
+| **Add location** | The **+** action on **All Devices** | Add a top-level location. |
+| **Add sublocation** | A location's menu | Add a child inside that location. |
+| **Rename** | A location's menu | Change the location name. |
+| **Move to…** | A location's menu | Move the location and its sublocations under another parent, or to the root (**All Devices**). |
+| **Delete** | A location's menu | Delete the location. Only locations without devices or sublocations can be deleted. |
+| Drag a location | Tree drag and drop | Drop onto another location to move it inside. |
+
+Names are trimmed and must not be empty. A new location is placed under the selected parent.
+
+Deleting a location that still has devices or sublocations is refused with **Move all devices and sublocations out of this location first.** Move the devices and sublocations first, then delete it.
+
+## Assign a device to a location
+
+1. Open the device detail page.
+2. Select **Add location** next to the device name, or the edit next to an existing location breadcrumb.
+3. In **Device Locations**, select the target location from the tree.
+4. Select **Apply**.
+5. To unassign, open the same window and select **Clear location**.
+
+The device header shows the location breadcrumb, such as `Site / Floor 1 / Server Room`. Assigning a location does not move the device on the map; map markers use GPS location data reported by the device.
+
+## What a location is not
+
+- A location is not a GPS position. The **Map View** tab shows device positions reported to **Location Logs**; those readings do not change the location tree.
+- A location is not a device group for billing or templates. It is a filter and an organisational label.
+- Moving or renaming a location updates the path of every device and sublocation inside it.
+
+## Related
+
+- [Devices](/devices)
+- [Device registry and Map View](/devices#dashboard-tools)
+- [Location history](/api-reference/devices/history)

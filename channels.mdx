@@ -1,9 +1,14 @@
 ---
 title: "Messaging channels"
-description: "Connect your workspace AI agent to Telegram and Discord"
+description: "Reach your workspace AI agent and Always-On agents from Telegram or Discord"
 ---
 
-Channel connectors let people reach your workspace AI agent from Telegram or Discord. Messages use the agent, model, instructions, and permissions configured for that workspace.
+Messaging channels connect a bot to a workspace agent so people can message it from Telegram or Discord. There are two surfaces:
+
+- **The workspace AI agent**, configured under **AI Agents → Configure Agent → Channels**. Messages use the agent's model, instructions, and permissions.
+- **Always-On agents**, connected from the deployment's **Connector** tab under **AI Agents → Always-On Agent**. Each connector targets one Always-On agent and stores the people allowed to chat with it.
+
+## Workspace AI agent channels
 
 | Channel | What you need |
 | --- | --- |
@@ -14,7 +19,7 @@ Channel connectors let people reach your workspace AI agent from Telegram or Dis
   Create your workspace AI agent before adding a channel. The **Channels** tab appears in the agent configuration after the agent has been created.
 </Note>
 
-## Open the channel settings
+### Open the channel settings
 
 <Steps>
   <Step title="Open AI Agents">
@@ -28,7 +33,7 @@ Channel connectors let people reach your workspace AI agent from Telegram or Dis
   </Step>
 </Steps>
 
-## Connect Telegram
+### Connect Telegram
 
 <Steps>
   <Step title="Create a Telegram bot">
@@ -47,7 +52,7 @@ Channel connectors let people reach your workspace AI agent from Telegram or Dis
 
 People can then open the bot in Telegram and send a message to your workspace AI agent.
 
-## Connect Discord
+### Connect Discord
 
 <Steps>
   <Step title="Create a Discord application">
@@ -68,7 +73,7 @@ People can then open the bot in Telegram and send a message to your workspace AI
   Discord availability also depends on the channel connector configuration for your Firmngin deployment. If **Add Discord** is unavailable or the channel reports an error, contact your workspace operator.
 </Note>
 
-## Manage a connected channel
+### Manage a connected channel
 
 Each connected channel shows its provider, display name, status, connection date, recent activity, and the latest provider error when one is available.
 
@@ -76,9 +81,32 @@ Each connected channel shows its provider, display name, status, connection date
 - Select **Edit** to change its display name, status, or rotate the bot token.
 - Select **Delete** to permanently remove the channel and its associated conversation history.
 
-<Warning>
-  Bot tokens are credentials. Never publish them in source code, screenshots, support messages, or public documentation. Rotate the token in the provider dashboard and update the channel immediately if a token is exposed.
-</Warning>
+## Always-On agent connectors
+
+Connect a Telegram or Discord bot to an Always-On agent from the deployment's **Connector** tab. The deployment must be connected and the agent enabled.
+
+<Steps>
+  <Step title="Open the Connector tab">
+    Open **AI Agents → Always-On Agent**, select **Manage deployment**, then open the **Connector** tab.
+  </Step>
+  <Step title="Add the provider">
+    Select **Add Telegram** or **Add Discord**.
+  </Step>
+  <Step title="Choose the agent and enter the bot">
+    Pick the **Agent**, enter a **Connector name** and the **Bot token**, then enter the IDs of the people allowed to chat:
+
+    - Telegram: the numeric **Telegram user ID**. Create the bot with `@BotFather` and start a private chat with it.
+    - Discord: the **Application public key**, the **Allowed Discord user ID**, and the **Discord channel ID**. Install the bot in a private channel and enable Developer Mode in Discord to copy the user and channel IDs.
+  </Step>
+  <Step title="Allow scheduled replies">
+    Turn on **Send this agent's scheduled replies here** if scheduled runs should also reply in that chat.
+  </Step>
+  <Step title="Connect">
+    Select **Connect**. For Discord, copy the **Interactions Endpoint URL** shown on the connector into the Discord Developer Portal.
+  </Step>
+</Steps>
+
+Each connector shows which agent it belongs to, the allowed user, and whether it is chat-only or also sends scheduled replies. Use the trash button on a connector to remove it and stop messages through that bot. Anyone in a connected Discord channel can read the replies, so use a dedicated private channel.
 
 ## Troubleshooting
 
@@ -89,3 +117,15 @@ Each connected channel shows its provider, display name, status, connection date
 | A channel reports an error | Open the channel card, review the latest error, and verify that the bot token is current |
 | The connection test fails | Rotate the provider token, update the channel, and run **Test Connection** again |
 | Messages do not reach the agent | Confirm that the channel is active and that the workspace agent is configured |
+| No **Add Telegram** or **Add Discord** on the deployment | Confirm the deployment is connected and at least one Always-On agent is enabled |
+| A message is ignored on an Always-On connector | Confirm the sender's numeric ID is the one saved on the connector |
+| Scheduled replies do not arrive | Turn on **Send this agent's scheduled replies here** and confirm the agent has a schedule |
+
+<Warning>
+  Bot tokens are credentials. Never publish them in source code, screenshots, support messages, or public documentation. Rotate the token in the provider dashboard and update the channel immediately if a token is exposed.
+</Warning>
+
+## Related
+
+- [AI Agents](/ai-agents) — configure the workspace agent and its permissions
+- [Always-On agents](/always-on-agents) — deploy the runtime and create agents, monitors, and schedules

@@ -1,0 +1,59 @@
+---
+title: "Workspace storage"
+description: "Browse the files a workspace stores, what counts toward storage, and how storage is billed"
+---
+
+Every workspace has its own storage. Files created by devices, automations, merchants, and applications are kept per workspace and billed to the account that owns it.
+
+Open **Storage** in the dashboard sidebar to browse the files of the current workspace.
+
+## What the page shows
+
+The top of the page shows the total size, the number of files, and a breakdown by category:
+
+| Category | What it holds |
+| --- | --- |
+| Automations | Assets produced by automation runs, such as voice clips and image output |
+| Devices | Camera captures, audio clips, binary entity images, and device logs |
+| Merchants | Catalog item images and merchant avatars |
+| Canvas | Canvas images |
+| Knowledge | Knowledge base documents |
+| Store | Store avatar and listing images |
+| Products | Application firmware, runtime artifacts, and listing images |
+| Firmware | OTA firmware files |
+
+Use the folder tree on the left to move through folders, or select a category to jump to it. The file list shows each file's name, size, type, and upload time. You can search files, download a file, or delete it.
+
+Deleting a file cannot be undone. If a device entity or another feature points to that file, the reference stops working.
+
+## What counts toward storage
+
+Storage counts the bytes of the files currently stored by the workspace, not how much was uploaded over time. Deleting a file lowers the stored bytes from that point on.
+
+## Billing
+
+Each workspace has its own free storage allowance. Bytes above it are charged in blocks per month, paid from your credit balance.
+
+- A block buys capacity for the month. One byte above the free allowance already needs the first block.
+- Blocks are charged per workspace, so each workspace has its own free allowance and its own blocks.
+- Deleting files does not refund a block already paid for the current month.
+- If usage drops and rises again in the same month, the blocks already paid are not charged again.
+- Next month, blocks are charged again from the first block while usage stays above the free allowance.
+
+Uploads that would go above the free allowance need enough balance to cover every unpaid block for the new total. If the balance is short, the upload is refused until you top up.
+
+The free allowance, block size, and price can change. See the [Pricing page](https://firmngin.dev/pricing) for the current figures.
+
+## When storage is not paid
+
+If a storage charge cannot be covered, the account enters a grace period and you receive an email. A reminder follows halfway through the grace period.
+
+When the grace period ends with the charge still unpaid, files above the free allowance are deleted, oldest first, until the workspace is back within its free allowance. The free allowance itself is never deleted.
+
+Top up the balance to stop the deletion and keep the files.
+
+## Related
+
+- [Credits and billing](/billing/credits) — balance, free allowance, and top-ups
+- [Workspaces](/billing/workspaces) — rent for extra workspaces
+- [Pricing](https://firmngin.dev/pricing) — current free allowance and rates

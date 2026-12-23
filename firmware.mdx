@@ -3,7 +3,7 @@ title: "Firmware"
 description: "Firmware artifacts, versions, policies, and release workflow"
 ---
 
-Firmware management in firmngin tracks what version is available, which devices should receive it, and how rollout progress is observed.
+Firmware management in Firmngin tracks what version is available, which devices should receive it, and how rollout progress is observed.
 
 Open **Dashboard → Firmware** to manage artifacts and workflow runs.
 
@@ -11,44 +11,74 @@ Open **Dashboard → Firmware** to manage artifacts and workflow runs.
 
 | Tab | Purpose |
 | --- | --- |
-| **Artifacts** | Upload firmware, filter by board and release date range, deploy to devices or templates. |
-| **Workflow runs** | Monitor OTA execution, fleet progress, approval, and per-device results. |
+| **Artifacts** | Upload firmware, filter by board, master fleet, date range, or tags, deploy to devices or templates. |
+| **Workflow Runs** | Monitor OTA execution, fleet progress, approval, promotion, and per-device results. |
+| **Campaigns** (Beta) | Phased rollouts that combine several device templates, filters, and OTA policies in one campaign. |
 
 ## Firmware concepts
 
 | Concept | Meaning |
 | --- | --- |
-| Artifact | The compiled firmware file produced by a build or upload. |
-| Version | Human-readable release identifier such as `1.4.2`. |
-| Policy | Rules on a device template that define rollout timing, strategy, and gates. |
-| Rollout plan | Parent job for a full fleet OTA (template or large deploy). |
+| Artifact family | All revisions of one firmware product, identified by an artifact code such as `fng-thermo`. |
+| Artifact | One uploaded file with a version, target board and model, SHA-256, size, and signature. |
+| Version | Human-readable release label such as `1.4.2`. |
+| Security version | Integer floor used to prevent downgrades. Raise it only for security releases. |
+| OTA policy | Rules attached to a device template that define rollout timing, strategy, and gates. |
+| Fleet rollout | Parent plan that covers the full compatible fleet when you deploy to a device template. |
 | Wave | One execution chunk inside a rollout (`max_devices_per_batch`). |
-| Device result | Per-device install state, logs, and errors. |
+| Workflow run | One deploy job you can open, watch, retry, approve, pause, resume, promote, or abort. |
 
-## Artifact versus policy
+## Artifact upload
 
-Keep firmware artifacts separate from rollout policies.
+Open **Dashboard → Firmware → Artifacts** and select **Upload Firmware**. The upload form has three steps: **Artifact**, **Target**, and **Review**.
+
+| Field | Notes |
+| --- | --- |
+| **Artifact** | Leave empty to start a new family with a generated code, or select an existing family to upload the next revision. |
+| **Version** | Required release label. |
+| **Tags** | Optional labels used by the Artifacts filter. |
+| **Target Board** / **Target Model** | Required for a new family. When you join an existing family, the target comes from that family. |
+| **Firmware File** | Application-only ESP32 `.bin` for OTA, up to 10 MB. |
+| **As Master Firmware Fleet** | Upload a complete `.merged.bin` instead. Master fleet artifacts are for factory burning and are never used for OTA. See [Master firmware](/firmware-master-fleet). |
+| **Release Notes** | Optional notes shown in the dashboard. |
+
+Every OTA artifact must be a signed ESP application image. The server verifies the signature when you upload, and when a device downloads. Unsigned uploads and non-application files are rejected.
+
+Use the **Artifact** selector to upload a bug fix as a new revision of an existing family. See [Latest firmware artifacts](/api-reference/firmware/latest-artifacts) for the artifact code rules.
+
+## Security version
+
+Each artifact carries a security version (default `1`). Firmngin uses it as a downgrade floor:
+
+- The device's security version rises only after it confirms a new firmware booted (the ESP-IDF component 1.4.0 reports `completed` after the boot confirmation).
+- A deploy is refused when the artifact's security version is lower than the device's reported value.
+- Within the same security version you can reinstall or replace a build with a different application version.
+
+Set the value with the `security_version` form field when uploading through the API. Dashboard uploads and CI/CD uploads default to `1`. Raise it only for releases that fix a security problem. See [OTA updates](/ota-updates) for the rules.
+
+## Artifact vs policy
+
+Keep firmware artifacts separate from OTA policies.
 
 - **Artifact upload** answers: "What binary can be installed?"
-- **Rollout policy** answers: "Which devices should receive it, when, and under what constraints?"
+- **OTA policy** answers: "Which devices should receive it, when, and under what constraints?"
 
 This separation matters because manual upload, CI/CD upload, and fleet rollout governance do not share the same permissions or review process.
 
 ## Release workflow
 
 1. Build firmware from a trusted source.
-2. Upload or register the artifact under **Artifacts**.
-3. Attach or verify **OTA policy** on the target device template.
-4. Deploy to a **device template** (fleet) or selected devices (test).
-5. Approve the rollout if policy requires it.
-6. Monitor **Workflow runs** — fleet %, stages, and device logs.
-7. Expand through staged percents or pause/abort if health checks fail.
-
-For large fleets, deploy via **device template** so firmngin orchestrates multi-wave rollout automatically. See [Fleet rollout](/firmware-fleet-rollout).
+2. Upload it under **Artifacts** (or publish it from CI/CD).
+3. Attach a **Firmware OTA policy** to the target device template, or skip the policy for a manual deploy.
+4. Deploy to a **device template** (fleet rollout) or selected devices (test).
+5. If the policy requires approval, a workspace owner (not the creator) clicks **Approve rollout**.
+6. Watch **Workflow Runs** — fleet percent, stages, and per-device logs.
+7. For a canary rollout, click **Deploy to all devices** when the canary looks good.
+8. Pause or abort when a gate fails or the rollout looks unhealthy.
 
 ## CI/CD path
 
-Automate build and upload with GitHub Actions and the [`firmngin/ota`](https://github.com/firmngin/ota) action. Generate a scoped token from **Dashboard → Integrations** (scope: **Firmware OTA**).
+Automate build and upload with GitHub Actions and the [`firmngin/ota`](https://github.com/firmngin/ota) action. Generate a scoped token from **Dashboard → Integrations** with **Firmware OTA** scope.
 
 | Guide | Description |
 | --- | --- |
@@ -61,8 +91,9 @@ Do not share dashboard credentials in CI. Use a dedicated API token with the min
 
 ## Related pages
 
-- [OTA updates](/ota-updates) — safe OTA practices
+- [OTA updates](/ota-updates) — rollout lifecycle, device states, boot confirmation, rollback
 - [Fleet rollout](/firmware-fleet-rollout) — waves and staged expansion
 - [OTA policy](/firmware-ota-policy) — template policy fields
-- [Workflow control](/firmware-workflow-control) — approve, pause, resume, abort
-- [CI/CD overview](/firmware-ci-cd) — GitHub Actions OTA automation
+- [Workflow control](/firmware-workflow-control) — approve, pause, resume, promote, abort
+- [Master firmware](/firmware-master-fleet) — factory images
+- [CI/CD overview](/firmware-ci-cd) — GitHub Actions automation

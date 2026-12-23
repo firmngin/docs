@@ -22,7 +22,7 @@ API key mode:
 Authorization: Bearer fng_pat_...
 ```
 
-The key needs the **Firmware update history** (`ota:read`) scope. Optionally limit it to specific artifact codes in **Dashboard → Integrations → Generate Token → Artifact codes**.
+The key needs the **Firmware update history** (`ota:read`) scope. Optionally limit it to specific artifact codes in **Dashboard → Integrations → API keys → Create API key → Artifact codes**.
 
 Enrollment mode:
 
@@ -61,7 +61,7 @@ GET /api/saas/v1/flash/firmwares?target_board=esp32dev&target_model=ESP32-DevKit
 Authorization: Bearer fng_pat_...
 ```
 
-Only signed artifacts are returned. Use `target_board` and `target_model` to narrow the list.
+Only signed artifacts are returned. Use `target_board` and `target_model` to narrow the list; `page` and `limit` paginate (limit default 20, max 100). Each item is a manifest with `firmware_id`, `artifact_code`, `version`, `revision`, `target_board`, `target_model`, `file_size`, `sha256`, `signed`, `download_method: "POST"`, and `download_path: "/api/saas/v1/flash/downloads"`.
 
 ## Get a manifest
 
@@ -107,7 +107,7 @@ Content-Type: application/json
 }
 ```
 
-`device_secret_id` is optional. When present, Firmngin checks the firmware target against the device board and model.
+Returns `201` with the ticket and the session `nonce`, both shown once. `device_secret_id` is optional. When present, Firmngin checks the firmware target against the device board and model. The ticket expires after five minutes and the session after 30 minutes.
 
 ## Download firmware
 
@@ -119,13 +119,16 @@ The ticket is single-use and expires after five minutes. The response includes:
 
 ```http
 Content-Type: application/octet-stream
+Content-Disposition: attachment; ...
+X-Firmware-Version: 1.4.2
+X-Firmware-Unique-Code: fng-thermo-007
 X-Firmware-Sha256: …
 X-Firmware-Signature: <base64>
 X-Flash-Session: <session-id>
 Cache-Control: private, no-store
 ```
 
-Verify `X-Firmware-Sha256` and `X-Firmware-Signature` before flashing.
+Verify `X-Firmware-Sha256` and `X-Firmware-Signature` before flashing. An invalid or unknown ticket returns `404`; an expired or already used ticket returns `410`.
 
 ## List devices
 
@@ -134,7 +137,7 @@ GET /api/saas/v1/flash/devices?q=thermo
 Authorization: Bearer fng_pat_...
 ```
 
-Use this to show the devices the workspace can flash.
+Use this to show the devices the workspace can flash. `q` matches the device name or `device_secret_id`; `page` and `limit` paginate (limit default 20, max 100). Each item carries `id`, `name`, `device_secret_id`, `board_name`, `board_model`, `firmware_version_actual`, `status` (`active`, `archived`, or `disabled`), and `created_at`.
 
 ## Resolve a device
 
@@ -152,7 +155,7 @@ GET /api/saas/v1/flash/sessions/{id}
 Authorization: Bearer fng_pat_...
 ```
 
-The session records the ticket, firmware, optional device, nonce, and the advisory report.
+The session carries `id`, `workspace_id`, `firmware_id`, `artifact_code`, optional `device_id` and `device_secret_id`, `status` (`created`, `downloaded`, `reported`), `expires_at`, `created_at`, and the advisory report fields.
 
 ## Report a session
 
@@ -170,24 +173,28 @@ Content-Type: application/json
 }
 ```
 
-`result` is `success` or `boot_failed`. The nonce comes from `POST /downloads`.
+`result` is `success` or `boot_failed`. The nonce comes from `POST /downloads`. A session accepts one report; a second one returns `409`.
 
 <Warning>
   This report is advisory. It does not update the device's authoritative boot status or firmware version.
 </Warning>
 
+## Rate limits
+
+Flash requests also share the `/api/saas/v1` limit of 120 per minute per client IP. Per-endpoint budgets (per user, per minute): `/enroll` and `/enroll/challenge` share 30, `/token`, `/firmwares`, `/firmwares/{code}`, `/devices`, `/devices/{id}` and `/sessions/{id}` allow 60, and `/downloads`, `/downloads/{ticket}`, `/installations`, `/installations/{id}/revoke` and `/sessions/{id}/report` allow 30. Exceeding a budget returns `429 QUOTA_EXCEEDED`.
+
 ## Errors
 
-| Status | Meaning |
-| --- | --- |
-| `400` | Invalid body or missing `artifact_code`. |
-| `401` | Missing, invalid, expired, or revoked API key. |
-| `403` | Invalid session nonce. |
-| `404` | Firmware, device, session, or ticket not found; also used outside the artifact-code binding. |
-| `409` | Unsigned firmware, target mismatch, or an existing report. |
-| `410` | Download ticket expired or already used. |
-| `429` | Rate limit exceeded. |
-| `503` | OTA service or rate limiter unavailable. |
+| Status | Error | Meaning |
+| --- | --- | --- |
+| `400` | `INVALID_INPUT` or `MISSING_REQUIRED_FIELD` | Invalid body or missing `artifact_code`, or an invalid id. |
+| `401` | `INVALID_TOKEN` or `MISSING_AUTH_HEADER` | Missing, invalid, expired, or revoked API key; invalid DPoP proof or refresh token. |
+| `403` | `FORBIDDEN` | Token lacks `ota:read`, or the session nonce is invalid. |
+| `404` | `RESOURCE_NOT_FOUND` | Firmware, device, session, or ticket not found; also used outside the artifact-code binding. |
+| `409` | `INVALID_STATE` | Unsigned firmware, target mismatch, or an existing report. |
+| `410` | `INVALID_STATE` | Download ticket expired or already used. |
+| `429` | `QUOTA_EXCEEDED` | Rate limit exceeded. |
+| `503` | `SERVICE_UNAVAILABLE` | OTA service or rate limiter unavailable. |
 
 ## Related guides
 

@@ -9,42 +9,59 @@ To be notified the moment an alarm changes state, use [webhooks](/api-reference/
 
 ## List alarm rules
 
-```
+```text
 GET /api/saas/v1/alarm-rules?device_id={device_id}
 ```
 
-`device_id` is required. Supports `page` and `limit` (default `10`, max `100`).
+`device_id` is required in the query string. Supports `page` and `limit` (default `10`, max `100`), and `sort_by` (`name`, `severity`, `status`, `rule_type`, `last_triggered_at`, `created_at`, `updated_at`, default `created_at`) with `sort_dir` (`ASC` or `DESC`).
 
 ```json
 {
   "data": [
     {
       "id": "c2d1...",
+      "device_id": "8f0c...",
+      "device_entity_id": "41b2...",
       "name": "Tank temperature high",
       "rule_type": "THRESHOLD",
+      "evaluation_mode": "INSTANT",
+      "operator": "GT",
+      "threshold_min": 80,
       "severity": "WARNING",
       "status": "ACTIVE",
-      "current_state": "NORMAL"
+      "current_state": "NORMAL",
+      "cooldown_seconds": 600,
+      "created_at": "2026-10-28T03:00:00Z",
+      "updated_at": "2026-10-28T03:00:00Z",
+      "device_entity": {
+        "id": "41b2...",
+        "name": "Tank temperature",
+        "key": "temperature",
+        "type": "sensor",
+        "value_type": "number",
+        "unit": "C"
+      }
     }
   ],
   "pagination": { "page": 1, "limit": 10, "total": 1, "total_pages": 1 }
 }
 ```
 
+`rule_type` is `THRESHOLD` or `AVAILABILITY`. `evaluation_mode` is `INSTANT`, `SUSTAINED`, or `COUNT_WINDOW`. `operator` is `GT`, `GTE`, `LT`, `LTE`, `EQ`, `NE`, `BETWEEN`, or `OUTSIDE`. `status` is `ACTIVE` or `PAUSED`. `current_state` is `NORMAL`, `PENDING`, `TRIGGERED`, `RESOLVED`, or `ACKNOWLEDGED`. Depending on the rule type, the rule also carries `threshold_max`, `target_availability`, `duration_seconds`, `window_seconds`, `event_count_threshold`, `last_triggered_at`, and `last_resolved_at`.
+
 ## List alarm events
 
-```
-GET /api/saas/v1/devices/{device_id}/alarm-events?device_id={device_id}
+```text
+GET /api/saas/v1/devices/{device_id}/alarm-events
 ```
 
-<Note>
-  Pass the device ID as the `device_id` query parameter as well as in the path.
-</Note>
+The device ID in the path is always used.
 
 | Parameter | Description |
 | --- | --- |
 | `state` | `TRIGGERED`, `RESOLVED`, or `ACKNOWLEDGED`. |
 | `page`, `limit` | Default `10`, max `100`. |
+| `sort_by`, `sort_dir` | `state`, `severity`, `value`, `message`, `created_at`, `email_sent_at`, `acknowledged_at` (default `created_at`); `ASC` or `DESC`. |
 
 ```json
 {
@@ -52,15 +69,35 @@ GET /api/saas/v1/devices/{device_id}/alarm-events?device_id={device_id}
     {
       "id": "9e7a...",
       "rule_id": "c2d1...",
+      "device_id": "8f0c...",
+      "device_entity_id": "41b2...",
       "state": "TRIGGERED",
       "severity": "WARNING",
       "value": "81.2",
       "message": "Tank temperature above 80",
-      "created_at": "2026-10-28T03:15:00Z"
+      "resolved_at": null,
+      "acknowledged_at": null,
+      "created_at": "2026-10-28T03:15:00Z",
+      "updated_at": "2026-10-28T03:15:00Z",
+      "rule": {
+        "id": "c2d1...",
+        "name": "Tank temperature high",
+        "severity": "WARNING",
+        "rule_type": "THRESHOLD"
+      },
+      "device": { "id": "8f0c...", "name": "Tank 01" },
+      "device_entity": {
+        "id": "41b2...",
+        "name": "Tank temperature",
+        "key": "temperature",
+        "type": "sensor",
+        "value_type": "number",
+        "unit": "C"
+      }
     }
   ],
   "pagination": { "page": 1, "limit": 10, "total": 1, "total_pages": 1 }
 }
 ```
 
-Severity is `INFO`, `WARNING`, or `CRITICAL`.
+`severity` is `INFO`, `WARNING`, or `CRITICAL`. `due_at`, `resolved_at`, and `acknowledged_at` appear when set. `value` is the entity value at the time of the event, as a string.

@@ -189,22 +189,35 @@ The available result depends on the permissions you approved and the workspace s
 
 ## Permissions
 
+The server shows your client only the tools your approved scopes allow.
+
 | Permission | Allows the AI client to |
 | --- | --- |
-| `devices:read` | Read devices, entities, alarm events, and OTA logs |
+| `devices:read` | Read devices, device tags and locations, uptime, entities, alarm events, and OTA logs |
 | `devices:control` | Send commands to device entities |
 | `devices:manage` | Create, update, and delete devices |
-| `automations:read` | Read automations, schedules, and executions |
-| `automations:manage` | Create, update, and delete automations and schedules |
 | `entities:logs` | Read entity state logs |
+| `entities:manage` | Create, update, and delete device entities |
+| `automations:read` | Read and validate automations, schedules, executions, and execution traces |
+| `automations:manage` | Create, update, delete, and execute automations and schedules |
+| `mandates:read` | Read agent mandates and their executions |
+| `mandates:manage` | Create, update, activate, pause, resume, and delete agent mandates |
+| `knowledge:read` | Search the workspace knowledge base |
+| `device-billing:read` | Read device billing transactions, orders, sessions, payouts, and revenue |
+| `agents:run` | Run an Always-On agent or hand it a task |
+| `agents:schedule` | List, create, pause, delete, and manage an Always-On agent's own schedules, monitors, and follow-ups |
 
 <Warning>
-  Device control and management permissions can change your workspace or connected devices. Review every requested permission and tool confirmation before approving it.
+  Device control, device and entity management, and automated execution can change your workspace or connected devices. Review every requested permission and tool confirmation before approving it.
 </Warning>
 
 ## Workspace selection
 
-Firmngin uses your default workspace when `workspace_id` is not specified. To work with another workspace, ask the AI client to list your Firmngin workspaces first, then name or select the required workspace.
+Firmngin uses your default workspace when `workspace_id` is not specified. To work with another workspace, ask the AI client to list your Firmngin workspaces first, then name or select the required workspace. Each tool that takes a workspace accepts `workspace_id`.
+
+## Destructive actions
+
+Delete tools for devices, automations, and schedules require `confirm: true`. Ask your client to confirm the target with you before it sends that flag.
 
 ## Disconnect access
 
@@ -217,6 +230,7 @@ Remove or disable Firmngin from the AI client's MCP or connector settings to sto
 | Firmngin does not appear in the client | Confirm that the server URL is exactly `https://mcp.firmngin.dev` |
 | The browser authorization does not open | Use the client's MCP login or authenticate action manually |
 | A tool reports a missing scope | Reconnect and approve the required permission only when appropriate |
+| A tool is missing from the list | Reconnect and approve the scope the tool needs |
 | The wrong workspace is used | Ask the client to list workspaces and select the intended workspace |
 | A write or delete action is rejected | Review the tool confirmation and verify that the required management scope was granted |
 | ChatGPT web cannot add the server | Confirm plan availability and ask the workspace administrator to enable custom MCP apps |

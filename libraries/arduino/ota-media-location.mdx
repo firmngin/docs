@@ -5,13 +5,11 @@ description: "Use OTA updates, image upload, and GPS location features from Ardu
 
 The Firmngin Arduino library includes optional features for firmware updates, image upload, and GPS location updates.
 
-[image:firmware OTA update, camera upload, and GPS device location cards]
-
 ## OTA updates
 
-OTA lets the device check for remote firmware updates, download firmware, verify it, and install it using the Arduino update mechanism.
+OTA lets the device check for remote firmware updates, download firmware, verify it with SHA256, and install it using the Arduino update mechanism.
 
-Before using OTA, set firmware metadata such as the firmware version and optional target model.
+Before using OTA, set firmware metadata such as the firmware version and optional target board and model. The version can also come from the `FIRMNGIN_FIRMWARE_VERSION` build flag.
 
 ```cpp
 fngin.setFirmwareInfo("1.0.0", "ESP32", "esp32:esp32:esp32");
@@ -44,11 +42,13 @@ void loop() {
 }
 ```
 
-OTA can also be disabled in firmware if a device model should not accept remote updates.
+`performOTA()` checks for an update first when no firmware ID is known. OTA can also be triggered from the dashboard, and can be disabled in firmware if a device model should not accept remote updates.
 
 ```cpp
 fngin.setEnableOTA(false);
 ```
+
+OTA downloads verify the server against `SERVICE_CA_CERT` from `keys.h`. If that certificate is missing, OTA fails instead of falling back to an unverified connection.
 
 ## Image upload
 
@@ -89,7 +89,7 @@ Typical inputs are:
 
 ## GPS location
 
-Use `pushLocation()` for GPS tracking devices. The method uses a builder-style API.
+Use `pushLocation()` for GPS tracking devices. The method uses a builder-style API, and the update is sent when the builder goes out of scope.
 
 ```cpp
 fngin.pushLocation()
@@ -100,4 +100,10 @@ fngin.pushLocation()
   .speed(1.2f);
 ```
 
-Latitude and longitude are the required fields. Accuracy, altitude, and speed are optional.
+Latitude and longitude are required fields. Accuracy, altitude, and speed are optional.
+
+## See also
+
+- [Entities and State](/libraries/arduino/entities)
+- [Audio Streams](/libraries/arduino/audio)
+- [Examples](/libraries/arduino/examples)

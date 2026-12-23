@@ -11,7 +11,7 @@ Use these endpoints from your own app when a customer claims a device you sold. 
 
 Your customer scans the QR code or types the claim code printed on the unit.
 
-```
+```text
 GET /api/v1/workspaces/{workspace_id}/device-inventory/by-code/{claim_code}
 ```
 
@@ -27,11 +27,11 @@ GET /api/v1/workspaces/{workspace_id}/device-inventory/by-code/{claim_code}
 }
 ```
 
-`sale_state` is `unlisted`, `in_stock`, `bound`, or `scrapped`.
+`sale_state` is `unlisted`, `in_stock`, `bound`, or `scrapped`. When `bound` is `true`, `binding` carries `bound_name`, `bound_at`, and `bound_ref`. `disabled_at` and `archived_at` appear when set. A device outside this workspace returns `404`.
 
 ## Bind a device to an owner
 
-```
+```text
 POST /api/v1/devices/{device_id}/hardware-bind
 Content-Type: application/json
 
@@ -49,7 +49,14 @@ All fields are optional. Use `ref` for your own customer ID.
 ```json
 {
   "message": "Device bound to owner",
-  "device": { "id": "8f0c...", "sale_state": "in_stock", "bound": true },
+  "device": {
+    "id": "8f0c...",
+    "name": "Unit-042",
+    "sale_state": "bound",
+    "claim_code": "K7Q2-9XMA",
+    "bound": true,
+    "workspace_id": "3f1b..."
+  },
   "binding": {
     "id": "b51e...",
     "bound_name": "Budi Santoso",
@@ -60,31 +67,35 @@ All fields are optional. Use `ref` for your own customer ID.
 }
 ```
 
+`sale_state` returns `bound` while a binding is active.
+
 ## Transfer to a new owner
 
-```
+```text
 POST /api/v1/devices/{device_id}/hardware-transfer
 ```
 
-Same body as bind, plus an optional `reason`. Closes the current owner and binds the new one in one step.
+Same body as bind, plus an optional `reason`. Closes the current owner and binds the new one in one step. The response has the same shape as bind with `"message": "Device ownership transferred"`.
 
 ## Unbind a device
 
-```
+```text
 POST /api/v1/devices/{device_id}/hardware-unbind
 Content-Type: application/json
 
 { "reason": "Refund" }
 ```
 
-The device returns to stock.
+`reason` is optional. The device returns to stock and the response repeats it with `"message": "Device unbound"` and `bound: false`.
 
 ## Errors
 
 | Status | Error | When |
 | --- | --- | --- |
+| `400` | `INVALID_INPUT` | The request body is not valid JSON. |
 | `404` | `RESOURCE_NOT_FOUND` | Device not found in this workspace. |
 | `409` | `DEVICE_NOT_IN_STOCK` | The device is not for sale. |
 | `409` | `DEVICE_ALREADY_BOUND` | Bind called on a device that already has an owner. |
 | `409` | `DEVICE_NOT_BOUND` | Unbind or transfer called on a device with no owner. |
 | `409` | `DEVICE_UNAVAILABLE` | The device is disabled or archived. |
+| `409` | `CLAIM_CODE_MISSING` | The device has no claim code yet. |

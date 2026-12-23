@@ -1,0 +1,104 @@
+---
+title: "Audio Streams"
+description: "Play audio clips and record audio input from Arduino firmware"
+---
+
+The Arduino library plays audio clips and records audio input over one persistent connection per device. Clips are streamed as 16 kHz mono signed-16 little-endian PCM in 20 ms frames, and a newer clip replaces the one still playing.
+
+## Audio output
+
+Create an entity of type **Audio** with direction **audio_output** in the dashboard. Every speaker is bound to an entity key, and clips route by the entity key the server tags them with.
+
+```cpp
+#include "keys.h"
+#include <firmngin.h>
+
+Entity speaker1("speaker1"); // the audio_output entity key from the dashboard
+
+void setup() {
+  // Connect Wi-Fi first.
+  fngin.setAudioInterface(speaker1, MAX98357A).pins(I2S_BCLK, I2S_LRC, I2S_DOUT);
+  fngin.begin();
+}
+
+void loop() {
+  fngin.loop();
+}
+```
+
+`setAudioInterface(entity, chip)` binds the entity to an I2S output and returns the I2S handle for pin and format settings. `begin()` starts I2S and arms the stream, and `loop()` opens the connection once the clock is synced. Call `loop()` often: buffered PCM is drained there into I2S.
+
+Supported chips are `MAX98357A` and `PCM5102` for output, and `I2S_TX` for a generic transmitter. A second speaker needs no second connection.
+
+```cpp
+Entity garden("garden");
+
+fngin.setAudioInterface(speaker1, MAX98357A).pins(I2S_BCLK1, I2S_LRC1, I2S_DOUT1);
+fngin.setAudioInterface(garden, PCM5102).pins(I2S_BCLK2, I2S_LRC2, I2S_DOUT2);
+```
+
+## Stream events
+
+Register a handler per audio entity with `ON_AUDIO` to follow playback state.
+
+```cpp
+ON_AUDIO(speaker1, [](FirmnginAudioEvent event, const char *entityKey) {
+  if (event == AUDIO_READY) {
+    Serial.println("stream ready");
+  } else if (event == AUDIO_START) {
+    Serial.printf("playing %s\n", entityKey);
+  } else if (event == AUDIO_END) {
+    Serial.println("done");
+  } else if (event == AUDIO_FLUSH) {
+    Serial.println("clip replaced");
+  } else if (event == AUDIO_DISCONNECTED) {
+    Serial.println("disconnected, reconnecting");
+  } else if (event == AUDIO_ERROR) {
+    Serial.println("audio error");
+  }
+});
+```
+
+`AUDIO_FLUSH` means a newer clip replaced the current one: the software buffer and the built-in I2S queue are cleared immediately. `AUDIO_END` means the server finished sending the clip; queued samples still drain with a short fade.
+
+## Manual stream control
+
+Use `openAudioStream()` when you want to supply your own chunk callback or tune the stream before `begin()`. The callback receives an I2S-ready interleaved stereo frame, not the mono wire frame.
+
+```cpp
+FirmnginAudioConfig audio;
+audio.bufferFrames = 48;            // ring capacity in 20 ms frames
+audio.framesPerLoop = 8;            // frames drained per loop() pass
+audio.websocketBufferBytes = 1024;  // must be at least 640
+audio.websocketTaskStack = 4096;    // must be at least 2048
+
+fngin.openAudioStream(audio, onAudioChunk, onAudioEvent);
+```
+
+Leave `url` and `token` unset to use this device's own stream endpoint and token from provisioning. `closeAudioStream()` stops and releases the stream, `isAudioStreamConnected()` reports the socket state, and `enableAudioStream()` re-arms the automatic stream after a close.
+
+## Audio input
+
+Create an entity of type **Audio** with direction **audio_input** in the dashboard. Audio input uses the same authenticated device connection: `startAudioInput()` sends a capture start, a dedicated task reads the microphone and sends 16 kHz mono signed-16 PCM, and `stopAudioInput()` finalizes the recording and saves it to Firmngin.
+
+```cpp
+Entity microphone("microphone"); // the audio_input entity key
+
+fngin.setAudioInput(microphone, INMP441)
+    .pins(MIC_BCLK, MIC_WS, MIC_SD)
+    .channel(FIRMNGIN_I2S_LEFT);
+
+// Push-to-talk:
+fngin.startAudioInput(microphone);
+fngin.stopAudioInput();
+```
+
+An INMP441 emits 24-bit samples in a 32-clock I2S slot. Tie its L/R pin LOW for `FIRMNGIN_I2S_LEFT` or HIGH for `FIRMNGIN_I2S_RIGHT`.
+
+Capture is limited to 30 seconds, only one microphone records at a time, and input is half-duplex with speaker playback. `isAudioInputRecording()` reports whether a capture is running. `AUDIO_INPUT_ACCEPTED`, `AUDIO_INPUT_SAVED`, and `AUDIO_INPUT_ERROR` arrive through the same `ON_AUDIO` handler as playback events.
+
+## See also
+
+- [Entities and State](/libraries/arduino/entities)
+- [Examples](/libraries/arduino/examples)
+- [Arduino library](/libraries/arduino)

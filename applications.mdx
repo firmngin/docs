@@ -1,0 +1,90 @@
+---
+title: "Applications"
+description: "Install runtime apps and firmware from the catalog, map devices, configure them, and publish your own listings"
+---
+
+Applications extend a workspace with ready-made functionality. The **Products** area in the dashboard has a catalog to browse, a library of what you installed, and a developer space to publish your own listings.
+
+## Browse and install
+
+Open **Products → Catalog** to browse listings. You can search by name, description, or seller, and filter by type or tag.
+
+Each listing is one of two types:
+
+- **Runtime app** — a package that runs in your workspace and can have its own UI.
+- **Firmware** — a firmware image you can flash to a device.
+
+Select a listing to see its overview, versions, and reviews. Select **Install** to install a runtime app, or **Get** / **Buy** for a paid listing. A paid listing must be purchased before you can install it.
+
+When you install a runtime app, choose a released **Version**, give the instance an **Instance name**, and fill in any **Configuration** fields the app asks for. Select **Install to workspace**.
+
+## Manage an installation
+
+Open **Products → Installed** and select an installed app to manage it. The tabs you see depend on what the app declares:
+
+| Tab | What it does |
+| --- | --- |
+| **Overview** | Setup steps and current status |
+| **Devices** | Apply the app to a device and choose which readings it uses |
+| **Settings** | App settings and the version it runs |
+| **Data** | Records the app has saved |
+| **Activity** | Recent events and messages from the app |
+| **Credentials** | Optional credentials for connecting other systems |
+| **Runtime** | Invoke the app and see its declared events |
+| **Webhooks** | Webhook endpoints the app declares |
+
+### Map entities to a device
+
+Open the **Devices** tab to connect the app to a device:
+
+1. Select a device under **Apply to device**.
+2. Review the readings the app needs. Each row shows the reading name and key.
+3. Where a reading already exists on the device, choose **Use existing** to map it to that reading instead of creating a new one.
+4. Select **Apply to device**.
+
+Assigned devices are listed below. Select **Unassign** to remove a device from the app.
+
+The **Device event mapping** card shows which device readings the app reacts to.
+
+### Change settings and version
+
+Open **Settings** to change the app's configuration and select **Save settings**. To change the version, choose a released version under **Upgrade to released version**, then select **Upgrade**. Select **Rollback** to return to the previous version.
+
+### Remove an app
+
+Open the installation and select **Uninstall**. Uninstalling permanently removes the installation, unassigns its devices, and removes the application's readings. Credentials, saved data, webhooks, and logs are deleted too. This cannot be undone.
+
+## Publish your own listing
+
+Open **Products → Create Listing** to publish a listing. You can publish a runtime app package or a firmware-only listing.
+
+- A runtime app is uploaded as a ZIP package. The package must contain `app.yml` and one `.ts` or `.js` file matching the runtime entrypoint. The maximum package size is 2 MB.
+- A firmware listing is a single `.bin` application image up to 10 MB.
+
+For a firmware listing, choose the access mode:
+
+- **All devices** — the firmware can be used on any device in the workspace.
+- **Per device** — each purchase covers one device, and extra devices need extra purchases.
+
+### Listing visibility and status
+
+On the listing page, open the **Listing** tab to set the price, catalog images, tags, repository link, and documentation link.
+
+- **Public** listings appear in the catalog and can be installed by users.
+- **Private** listings stay hidden from other users.
+
+A firmware listing can be saved as a draft or published directly. Publishing puts it in the catalog. **Archive** takes a firmware listing off the catalog; orders that already went through stay as they are, and **Make public** puts it back.
+
+A runtime app is published as soon as its upload passes validation.
+
+<Warning>
+  Uploading a runtime package makes the listing **Public**, even if you set it to **Private** before. A new version is also applied to every active installation automatically. Test the package first, and set the listing back to **Private** after each upload if it should stay hidden.
+</Warning>
+
+Open **Products → My Products** to see your listings with their version, visibility, and status. Open **Products → My Store** to see sales, balance, and payouts for your listings.
+
+## Related
+
+- [Workspace storage](/platform/storage) — files stored by applications
+- [Credits and billing](/billing/credits) — balance, free allowance, and top-ups
+- [Device rent](/device-rent) — rent for devices beyond the free allowance

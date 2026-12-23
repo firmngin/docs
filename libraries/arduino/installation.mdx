@@ -5,8 +5,6 @@ description: "Install the Firmngin Arduino library and prepare device credential
 
 Install the Firmngin Arduino library on firmware projects that target ESP32.
 
-[image:Arduino IDE and PlatformIO setup screen for Firmngin library]
-
 ## PlatformIO
 
 Add the library to `platformio.ini`.
@@ -21,33 +19,37 @@ lib_deps =
   firmngin/firmngin
 ```
 
-The library uses PubSubClient for MQTT. The Firmngin Arduino repository vendors PubSubClient under the library source, so a separate install is normally not needed.
+The library uses the ESP32 network and TLS stack from the Arduino core. No other library is required.
 
 ## Arduino IDE
 
 Use one of these install paths:
 
-- Install `firmngin` from Arduino Library Manager when available.
-- Download the latest release ZIP from the GitHub repository and install it with Sketch -> Include Library -> Add .ZIP Library.
+- Open **Sketch → Include Library → Manage Libraries**, search for `firmngin`, and install it.
+- Download the latest release ZIP from [firmngin/Firmngin-Arduino](https://github.com/firmngin/Firmngin-Arduino/releases) and install it with **Sketch → Include Library → Add .ZIP Library**.
 
 ## Device credentials
 
-Each Firmngin device needs a `keys.h` file next to the sketch. Download it from the Firmngin dashboard by opening the device in Device Registry, then using the device secrets download action.
+Each Firmngin device needs a `keys.h` file next to the sketch. Download it from the dashboard:
 
-`keys.h` contains the device ID, device key, certificates, and validation mode used for secure connection.
+1. Open **Devices → Device Registry** and select the device.
+2. Open the **Secrets** tab.
+3. In the **Keys (keys.h)** card, click **Download File**.
+4. Place the downloaded `keys.h` next to your `.ino` file.
+
+`keys.h` contains the device ID, device key, the CA certificate, the client certificate and private key for mTLS, the service CA certificate used for HTTPS API and OTA requests, and the server address and port.
 
 <Warning>
   Do not commit `keys.h` to version control. It contains device credentials and private key material.
 </Warning>
 
-## Validation mode
+## Server validation
 
-The public template supports two validation modes:
+The library validates the server with the CA certificate from `keys.h` and authenticates the device with the client certificate and private key. The dashboard-issued `keys.h` uses this CA mode.
 
-| Mode | Recommended use | Notes |
-| --- | --- | --- |
-| CA certificate | ESP32 and production firmware | Stronger validation and safer certificate renewal behavior. |
-| Fingerprint | Prototypes | Lighter, but must be updated when the server certificate changes. |
+The `USE_FINGERPRINT` option in the template is not read by the library, so fingerprint-only validation is not supported in 1.3.0. Use the CA certificate that comes with `keys.h`.
+
+HTTPS requests for OTA and image upload verify the server against `SERVICE_CA_CERT`. If that certificate is missing, those requests fail instead of falling back to an unverified connection. `setInsecure(true)` disables verification and is meant for local development only.
 
 ## First connection checklist
 
@@ -56,7 +58,7 @@ The public template supports two validation modes:
 - Configure Wi-Fi credentials.
 - Include `firmngin.h` and `keys.h`.
 - Construct `Firmngin` with `DEVICE_ID` and `DEVICE_KEY`.
-- Call `begin()` in `setup()`.
+- Call `begin()` in `setup()` after the network is up.
 - Call `loop()` continuously in `loop()`.
 
 ```cpp
@@ -87,3 +89,9 @@ void loop() {
   fngin.loop();
 }
 ```
+
+## See also
+
+- [Arduino overview](/libraries/arduino)
+- [Entities and State](/libraries/arduino/entities)
+- [Examples](/libraries/arduino/examples)

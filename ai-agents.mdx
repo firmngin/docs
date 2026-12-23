@@ -1,51 +1,52 @@
 ---
 title: "AI Agents"
-description: "Use workspace AI agents and understand flat credit pricing per request"
+description: "Set up your workspace AI agent and understand how AI usage is charged"
 ---
 
-Workspace AI Agents help you inspect devices, review logs, operate permitted controls, and manage automations with natural language from the Firmngin dashboard or connected messaging channels.
+The workspace AI agent helps you inspect devices, review logs, operate permitted controls, and manage automations with natural language from the Firmngin dashboard or connected messaging channels.
 
 ## Get started
 
-In the Firmngin dashboard, open **AI Agents**, then configure the agent for your workspace:
+In the Firmngin dashboard, open **AI Agents**, then **Configure Agent** to set up the agent for your workspace. The agent settings have three tabs:
 
-- Choose a model
-- Set instructions
-- Grant tool permissions
-- Connect [messaging channels](/channels) such as Telegram or Discord
+- **Agent behavior** — set the **Agent name**, **Default model**, **Instructions**, **Response style** (temperature), and **Knowledge base**. The knowledge base lists the workspace documents the agent searches first; leave it empty to search across the workspace.
+- **Permissions** — choose the **Capabilities** the agent may use: profile, workspace, devices, device entities (read, control, create, update, delete, logs, alarm events, OTA logs), and automations. Device entity access can be narrowed to specific devices and entities.
+- **Channels** — connect [messaging channels](/channels) such as Telegram or Discord. This tab appears after the agent has been saved.
 
-<Note>
-  Your plan must include AI credits, and your workspace must have enough remaining credit balance to run agent requests.
-</Note>
+Select **Save agent settings** when you are done.
 
-## How credit billing works
+## How AI usage is charged
 
-Firmngin charges **flat AI credits per successful agent request**, not per token.
+AI usage is charged from your account's **AI budget**, a USD balance shared by all your workspaces. See [Credits and billing](/billing/credits) for your balance and top-ups.
 
-- Each message you send to the agent costs a flat number of credits, based on the model you choose.
-- Follow-up steps the agent takes to answer that same message are free.
-- If a request fails, no credits are deducted.
+- **Text models** are charged for the tokens they use. Your account's monthly Free Credit is used first; anything above it is charged to your account balance.
+- **Per-use models** (image, vision, and speech nodes) are charged for each use, at the rate shown under **Model Pricing**.
+- **Free models** run without charge, even when the balance is empty.
+- A request is rejected before it runs when your account does not have enough AI budget left for the chosen model. Device rent is reserved first, so AI usage cannot spend the money that keeps devices online.
 
-## Credit cost by model
+You can check how much AI budget is left in the account menu, and review usage under **AI Agents → Usage**. The **Model pricing** link there opens the current per-model rates.
 
-Each model uses a different amount of credits per request. You can see the cost next to each model in the agent chat model selector, and the full list on the [AI model pricing](https://firmngin.dev/#transparent-pricing) section of our website.
+## Models and cost
+
+The **Default model** picker lists the models available for your workspace. Each model has its own token price; see **AI Agents → Model Pricing** for the current per-model rates.
 
 <Tip>
   Use lighter models for routine monitoring and troubleshooting, and stronger models for complex tasks.
 </Tip>
 
-## Insufficient credits
+## Insufficient AI budget
 
-If the workspace does not have enough AI credits for the selected model, Firmngin rejects the request and does not complete the agent turn.
+If your account does not have enough AI budget for the selected model, Firmngin rejects the request and does not complete the turn.
 
 To continue:
 
-1. Check your remaining AI credit balance in the dashboard.
-2. Buy more AI credits, or wait for included plan credits to renew.
-3. Or switch to a model with a lower credit cost.
+1. Check your remaining AI budget in the account menu or in **AI Agents → Usage**.
+2. Top up from **AI Agents → Usage → Top up**.
+3. Or switch to a lighter model or a free model.
 
 ## Related
 
-- [Plans](/plans) — included AI credits and concurrent AI task limits
+- [Credits and billing](/billing/credits) — your account balance, free credit, and top-ups
 - [Messaging channels](/channels) — connect Telegram or Discord to your workspace agent
-- [Connect AI clients](/mcp-setup) — use Firmngin tools from external MCP clients
+- [MCP setup](/mcp-setup) — use Firmngin tools from external AI clients
+- [Always-On agents](/always-on-agents) — scheduled and monitoring agents that run without an open chat

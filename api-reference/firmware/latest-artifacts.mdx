@@ -9,7 +9,7 @@ Every upload belongs to an **artifact family** identified by `artifact_code`. Ea
 
 These endpoints return the **latest active revision** of each family in your workspace — the build to offer next. Master fleet builds are excluded, and an inactive newest revision is skipped, so the previous active revision is returned instead.
 
-Create a token with the `ota:read` scope ([Authentication](/api-reference/authentication)). `X-API-Key` works in place of `Authorization: Bearer`.
+Create a key with the `ota:read` scope ([Authentication](/api-reference/authentication)). `X-API-Key` works in place of `Authorization: Bearer`.
 
 ## List every artifact family
 
@@ -19,7 +19,7 @@ GET /api/saas/v1/firmwares/latest-artifacts
 
 | Parameter | Description |
 | --- | --- |
-| `target_board` | Only families whose latest revision lists this board. |
+| `target_board` | Only families whose latest revision lists this board (comma members matched, case-insensitive). |
 | `target_model` | Only families whose latest revision lists this model. |
 | `page`, `limit` | Pagination. `limit` defaults to 20 and is capped at 100. |
 
@@ -88,14 +88,20 @@ Returns one object in `data`, or `404` when the family has no active revision in
 GET /api/v1/firmware-artifacts/{firmware_id}/download
 ```
 
-Use the same token. Compare `sha256` with the downloaded bytes before flashing. A successful stream counts toward your plan's OTA download usage.
+Use the same token. The response sets `X-Firmware-Version`, `X-Firmware-Unique-Code` and `X-Firmware-Sha256`; compare `X-Firmware-Sha256` with the downloaded bytes before flashing. A stream that completes counts toward your plan's OTA download usage.
+
+## Rate limits
+
+The artifact endpoints allow 60 requests per minute per key owner. The download endpoint allows 30 requests per minute. Over the budget returns `429` with error `QUOTA_EXCEEDED` and no `Retry-After` header.
 
 ## Common errors
 
-| Status | When |
-| --- | --- |
-| `400` | `artifact_code` is blank or the workspace cannot be resolved from the token. |
-| `401` | Token is invalid, revoked, or lacks `ota:read`. |
-| `404` | No active revision for that `artifact_code` in your workspace. |
-| `429` | More than 60 requests per minute on these endpoints. |
-| `503` | OTA service is temporarily unavailable. |
+| Status | Error | When |
+| --- | --- | --- |
+| `400` | `MISSING_REQUIRED_FIELD` | `artifact_code` is blank. |
+| `400` | `INVALID_INPUT` | The workspace cannot be resolved from the token. |
+| `401` | `INVALID_TOKEN` | Token is invalid or revoked. |
+| `403` | `FORBIDDEN` | Token lacks `ota:read`. |
+| `404` | `RESOURCE_NOT_FOUND` | No active revision for that `artifact_code` in your workspace, or the token is not bound to that artifact code. |
+| `429` | `QUOTA_EXCEEDED` | More than 60 requests per minute. |
+| `503` | `SERVICE_UNAVAILABLE` | OTA service is not initialized, or the rate limiter is unavailable. |

@@ -3,56 +3,105 @@ title: "OTA updates"
 description: "Safe over-the-air firmware rollout practices"
 ---
 
-OTA updates deliver firmware to devices without physical access. In firmngin, OTA is a **controlled fleet rollout**, not a one-shot file push.
-
-[image:OTA workflow run detail with rollout stages timeline and fleet progress]
+OTA updates deliver firmware to devices without physical access. In Firmngin, OTA is a **controlled fleet rollout**, not a one-shot file push.
 
 ## OTA rollout lifecycle
 
-| Phase | Purpose |
+| Status | Meaning |
 | --- | --- |
-| Pending approval | Policy requires workspace owner sign-off before triggers. |
-| Scheduled | Waiting for a future deploy time or maintenance window. |
+| Pending approval | Policy requires a workspace owner to approve before triggers are sent. |
+| Scheduled | Waiting for its scheduled time or maintenance window. |
 | Running | Waves are triggering devices; fleet progress increases. |
-| Paused | Manually paused or blocked by gate/window. |
-| Monitoring | Observe canary/stage success before expanding. |
-| Completed | Target fleet segment finished. |
-| Failed / aborted | Stopped due to errors, threshold, or operator action. |
+| Awaiting promotion | A canary stage finished. You confirm **Deploy to all devices** to continue. |
+| Paused | Paused by an owner or automatically by a gate (failure, success rate, rollback, window). |
+| Completed | The target fleet or stage finished successfully. |
+| Failed / Aborted | Stopped by a failure threshold, error, or operator abort. |
 
-## Rollout sizes
+A deploy to selected devices is a single workflow run. A deploy to a **device template** creates a **fleet rollout** with waves. See [Fleet rollout](/firmware-fleet-rollout).
 
-| Deploy target | Behavior |
+## Rollout strategies
+
+| Strategy | What happens |
 | --- | --- |
-| Selected devices (small count) | Single batch run, suitable for testing. |
-| Device template (fleet) | **Rollout plan** with automatic waves across all compatible devices. |
+| `all_at_once` | The full eligible fleet is triggered. |
+| `staged_expand` | Waves advance through the configured percents automatically after each stage passes its gates. |
+| `canary` | The first small percent runs, then the rollout stops in **Awaiting promotion**. Only after you click **Deploy to all devices** (workspace owner) does the rest of the fleet start. |
 
-Wave size comes from policy `max_devices_per_batch`. It does **not** limit total fleet size.
+## Gates and rollback
+
+| Gate | What happens when it fails |
+| --- | --- |
+| `max_failure_percent` | The rollout pauses, or aborts at the configured threshold. |
+| `min_success_percent` | The rollout pauses for review. |
+| `min_observation_minutes` | The next wave or stage waits until the observation time has passed. |
+| Rollback storm | Canary boot rollbacks and boot failures (`rolled_back`, `boot_failed`) pause an active rollout and block promotion of a canary waiting for confirmation. After you resolve the cause and resume, only newer rollbacks count. |
+
+Resuming a paused canary that has already finished its canary stage returns it to **Awaiting promotion**; resume is not a promotion.
+
+## Device-side firmware updates
+
+Each device in the workflow run reports its own OTA phase and result:
+
+| Device phase or result | Meaning |
+| --- | --- |
+| Triggered, Checking, Available | Device received the trigger or checked for a manifest. |
+| Downloading | Device is downloading the image, with the reported progress percent. |
+| Installing, Installed, Rebooting | Image verified and written; device is rebooting. |
+| Waiting for boot confirmation | Installed, but not yet confirmed as able to boot and run. |
+| Success | Device confirmed the new firmware boots (`completed` or `confirmed`), or reported that it is up to date. |
+| Failed, Boot failed, Rolled back | Update failed, the boot failed, or the device reverted to its previous firmware. |
+
+A device that rebooted into new firmware still needs to confirm the boot. Firmngin counts the update as passed when the device reports a successful confirmation, or when it checks again and reports that it is up to date. A device that makes no progress for about 30 minutes is marked as failed.
+
+<Warning>
+  Arduino library 1.3.0 does not send a boot confirmation. Call `checkOTA()` periodically after the device reconnects, at least every few minutes, so it reports that it is up to date. Otherwise a successful update can be shown as failed. See the [OTA example](/libraries/arduino/ota-media-location#ota-updates).
+</Warning>
+
+### Library version support
+
+| Device-side behaviour | Arduino library 1.3.0 | ESP-IDF component 1.4.0 |
+| --- | --- | --- |
+| Manifest check, download, SHA-256 verification | Yes | Yes |
+| Signed firmware verification on the device | No | Yes |
+| Failure reasons in device logs | Generic failure messages | Detailed failure messages |
+| Post-update boot confirmation (`completed`) | No | Yes, after about 60 seconds of stable boot |
+| Rollback and boot failure reports (`rolled_back`, `boot_failed`) | Yes | Yes |
+
+Status `confirmed` is accepted by the dashboard from newer library builds. A firmware update can only add device-side behaviour that the running firmware already contains: to get signed verification or boot confirmation, first update devices to a firmware built with a library version that supports it.
+
+## Signed firmware
+
+Firmware artifacts are signed when uploaded. Every device checks the download hash before installing. Whether it also verifies the signature depends on the library version, as shown in the table above. Firmware without a signature is rejected at upload, and unsigned uploads cannot be used for OTA. The dashboard's upload form signs firmware for you; if you upload through the API, you can attach your own signature file.
+
+See [Firmware](/firmware) for the artifact upload flow.
+
+## Security version (downgrade floor)
+
+Each artifact carries a security version (default `1`). Firmngin refuses to deploy an artifact whose security version is lower than the value the device has already confirmed:
+
+- The device's floor rises only after it reports a boot-confirmed success (`completed` or `confirmed`).
+- A failed, rolled-back, or unconfirmed update does not raise the floor.
+- The same security version can be reinstalled or replaced with another build.
+- Raise the security version only for releases that fix a security issue.
 
 ## Safe rollout practice
 
-- Start with **canary** or **staged_expand** on production fleets.
+- Start with `canary` or `staged_expand` on production fleets.
 - Set `min_observation_minutes` between stages.
-- Set `max_failure_percent` to auto-stop bad releases.
-- Use **Pause** before expanding if failure rate spikes.
-- Keep rollback firmware available.
+- Set `max_failure_percent` to pause bad releases.
+- Check **Awaiting promotion** runs and review the canary results before clicking **Deploy to all devices**.
+- Use **Pause** before expanding if the failure rate rises.
+- Keep the previous firmware available.
 - Do not mix incompatible hardware in one artifact target set.
 
 ## Device requirements
 
-Firmware should support secure artifact download, version reporting, install result reporting, reconnect after reboot, and failure reporting visible in workflow device logs.
-
-## Common mistakes
-
-- Treating wave size as the maximum fleet size (fleet continues in further waves).
-- Assuming all devices update immediately in staged rollout.
-- Using one artifact for multiple hardware revisions without compatibility checks.
-- Assuming download equals install success.
-- Skipping approval when policy requires owner review.
+Firmware should support artifact download, version reporting, install result reporting, reconnect after reboot, and failure reporting visible in workflow device logs. Boot confirmation and signed firmware verification need a library version that supports them (see the table above).
 
 ## Related
 
 - [Latest artifacts API](/api-reference/firmware/latest-artifacts) — read the newest active revision of each artifact family
-- [Fleet rollout](/firmware-fleet-rollout)
-- [OTA policy](/firmware-ota-policy)
-- [Workflow control](/firmware-workflow-control)
+- [Fleet rollout](/firmware-fleet-rollout) — waves and staged expansion
+- [OTA policy](/firmware-ota-policy) — policy fields and gates
+- [Workflow control](/firmware-workflow-control) — approve, pause, resume, promote, abort
 - [CI/CD overview](/firmware-ci-cd) — automate uploads with GitHub Actions

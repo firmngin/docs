@@ -3,18 +3,16 @@ title: "Fleet rollout"
 description: "Large-scale OTA rollouts with waves, staged expansion, and fleet progress"
 ---
 
-When you deploy firmware to a **device template** (or to a fleet larger than one wave), firmngin creates a **rollout plan** that covers the full compatible fleet. The platform processes devices in **waves** instead of stopping at a single batch limit.
-
-[image:Firmware workflow runs list showing fleet progress percent and rollout phase]
+When you deploy firmware to a **device template** (or to a fleet larger than one wave), Firmngin creates a **rollout plan** that covers the full compatible fleet. The platform processes devices in **waves** instead of stopping at a single batch limit.
 
 ## Artifacts vs workflow runs
 
 | View | Purpose |
 | --- | --- |
-| **Artifacts** | Upload and manage firmware binaries (version, board, model, SHA256). |
-| **Workflow runs** | Track OTA rollout execution, fleet progress, and per-device results. |
+| **Artifacts** | Upload and manage firmware binaries (version, target board and model, SHA-256). |
+| **Workflow Runs** | Track OTA rollout execution, fleet progress, and per-device results. |
 
-Open **Dashboard → Firmware** and switch to **Workflow runs** to monitor active rollouts.
+Open **Dashboard → Firmware** and switch to **Workflow Runs** to monitor active rollouts.
 
 ## Rollout plan and waves
 
@@ -24,39 +22,61 @@ Open **Dashboard → Firmware** and switch to **Workflow runs** to monitor activ
 | Wave | A chunk of devices processed in one execution step (`max_devices_per_batch`). |
 | Fleet progress | Percent of the full fleet that reached a terminal result (passed, failed, or skipped). |
 | Wave progress | Progress inside the current wave only. |
+| Rollout stages | The stage bar in the run panel: **Canary**, **Expand** steps, and **Full fleet**. |
 
 Example: 5,000 compatible devices with wave size 500 → about 10 waves until the full fleet is processed.
 
 ## Rollout strategies
 
-Configure strategy in the template **Firmware OTA policy** (see [OTA policy](/firmware-ota-policy)).
+Configure the strategy in the **Firmware OTA policy** (see [OTA policy](/firmware-ota-policy)).
 
 | Strategy | Behavior |
 | --- | --- |
 | `all_at_once` | Waves run back-to-back across the full eligible fleet (subject to gates). |
-| `canary` | Start with a small percent of devices (hash-stable selection), then stop for observation. |
-| `staged_expand` | Expand through configured percents (for example 1% → 10% → 25% → 50% → 100%). |
+| `canary` | Runs the first small slice, then pauses in **Awaiting promotion**. The **Deploy to all devices** button (workspace owner) continues to the rest of the fleet. |
+| `staged_expand` | Advances through the configured percents (for example 1% → 10% → 25% → 50% → 100%) after each stage passes its gates. |
 
-The workflow detail panel shows a **Rollout stages** timeline (Canary → expand steps → Full fleet) when staged rollout is active.
+For `staged_expand`, stages that add no new devices move on immediately. The last stage is always 100%.
 
-## Rollout phases (UI)
+## Stages shown in the dashboard
 
-| Phase label | Meaning |
+| Stage label | Meaning |
 | --- | --- |
-| Canary | First small slice of the fleet. |
-| Expand | Intermediate percentage before full fleet. |
+| Canary | First small slice of the fleet (for example `Canary 1%`). |
+| Expand | Intermediate percentage before the full fleet. |
 | Full fleet | 100% of the eligible segment. |
+
+The run panel shows the stage bars and the current fleet percent. A stage with no work left is shown as done.
+
+## Canary confirmation and gates
+
+A `canary` rollout does not continue to the rest of the fleet on its own:
+
+1. The canary wave finishes.
+2. The run moves to **Awaiting promotion**. The run list shows **needs confirmation** and the detail panel shows **Deploy to all devices**.
+3. A workspace owner clicks **Deploy to all devices** and confirms the canary results.
+
+Promotion is refused when:
+
+- The run is no longer awaiting promotion (for example, it was aborted or already promoted).
+- The observation window has not elapsed, or the canary stage had no successful devices.
+- The failure threshold has already been exceeded.
+- A canary device rolled back or failed to boot (`rolled_back`, `boot_failed`). Resolve it and resume first.
+- The firmware artifact changed, was deactivated, or is no longer deployable.
+
+You can still **Abort rollout** while a run is awaiting promotion. **Resume** is only for **Paused** runs.
 
 ## Safe fleet practice
 
-- Prefer **template deploy** for production fleets; use manual device selection for small tests.
-- Use **canary** or **staged_expand** before full fleet on critical hardware.
+- Prefer template deploy for production fleets; use manual device selection for small tests.
+- Use **canary** or **staged_expand** before the full fleet on critical hardware.
 - Set `min_observation_minutes` so the next stage waits for real device feedback.
-- Set `max_failure_percent` to auto-stop unhealthy rollouts.
-- Use **Pause** if you need to investigate before the next wave.
+- Set `max_failure_percent` so unhealthy rollouts pause automatically.
+- Review the canary results before clicking **Deploy to all devices**.
+- Check that devices can confirm a boot; see [OTA updates](/ota-updates#library-version-support).
 
 ## Related
 
-- [Workflow control](/firmware-workflow-control) — approve, pause, resume, abort
+- [Workflow control](/firmware-workflow-control) — approve, pause, resume, promote, abort
 - [OTA policy](/firmware-ota-policy) — policy fields and gates
-- [OTA updates](/ota-updates) — general OTA practices
+- [OTA updates](/ota-updates) — lifecycle, device states, and boot confirmation

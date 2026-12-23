@@ -1,51 +1,59 @@
 ---
 title: "Authentication"
-description: "Workspace API tokens, scopes, and SDK keys"
+description: "API keys, scopes, and SDK keys"
 ---
 
-## Workspace API tokens
+## API keys
 
-Generate a token in **Dashboard → Integrations → Generate Token**. Pick a name and the scopes the token needs. The full token is shown **once**, so copy it right away.
+Create a key in **Dashboard → Integrations → API keys → Create API key**. Give it a **Key name** and choose its **Permissions**. You can also limit it to specific **Device templates** and **Artifact codes**, and set an **Expires** date.
 
-Send the token in the `Authorization` header:
+The full key is shown **once**, so copy it right away.
+
+Send the key in the `Authorization` header:
 
 ```bash
 curl https://api.firmngin.dev/api/saas/v1/devices/{device_id}/locations/latest \
-  -H "Authorization: Bearer <YOUR_API_TOKEN>"
+  -H "Authorization: Bearer <YOUR_API_KEY>"
 ```
 
-The `X-API-Key: <YOUR_API_TOKEN>` header is also accepted.
+The `X-API-Key: <YOUR_API_KEY>` header is also accepted.
 
-A token belongs to one workspace and can only reach devices in that workspace. Revoking a token in **Integrations** stops it immediately.
+A key belongs to one workspace and can only reach devices in that workspace. Revoking or rotating it stops the key immediately.
 
 <Warning>
-  Keep API tokens on your server or in CI secrets. Never put them in browser code, mobile apps, or firmware.
+  Keep API keys on your server or in CI secrets. Never put them in browser code, mobile apps, or firmware.
 </Warning>
 
 ### Scopes
 
-| Scope | Dashboard label | Allows |
+| Scope | Permission label | Allows |
 | --- | --- | --- |
-| `devices:control` | Device control | [Send device commands](/api-reference/devices/commands) |
+| `devices:control` | Device control | [Send device commands](/api-reference/devices/commands) and read device state |
 | `entities:read` | Entity history | [Entity state history](/api-reference/devices/history#entity-state-history) |
 | `locations:read` | Device location | [Location history](/api-reference/devices/history#location-history) |
-| `ota:read` | Firmware updates | [Update history](/api-reference/devices/history#firmware-update-history) and [latest artifacts](/api-reference/firmware/latest-artifacts) |
+| `ota:read` | Firmware update history | [Update history](/api-reference/devices/history#firmware-update-history), [latest artifacts](/api-reference/firmware/latest-artifacts), and the [local flash API](/api-reference/local-flash) |
 | `alarms:read` | Alarms | [Alarm rules and events](/api-reference/devices/alarms) |
 | `devices:inventory` | Device inventory | [Device ownership](/api-reference/devices/ownership) |
 | `devices:provision` | Device provisioning | [Provisioning](/api-reference/devices/provisioning) and [firmware lookup](/api-reference/firmware/lookup) |
 | `firmware:deploy` | Firmware OTA | [Firmware upload](/api-reference/firmware/upload) |
 
-Give each token only the scopes it needs. A token can also be limited to specific device templates.
+Give each key only the scopes it needs. Every request is checked against the key's scopes; a valid key that lacks the required scope gets `403` with error `FORBIDDEN` and an `insufficient_scope` challenge in `WWW-Authenticate`. A missing, invalid, revoked, or expired key gets `401` with error `INVALID_TOKEN`.
+
+### Key binding
+
+A key can be limited to specific **Device templates**: provisioning, bundle, factory-line, and firmware upload then only accept devices and templates on that list. **Artifact codes** limit the key to named firmware artifact families on the artifact and flash endpoints. **Merchants**, under **Advanced**, records attribution only and does not restrict access.
+
+Requests to the `/api/saas/v1` surface are limited to 120 per minute per client IP before the key is checked.
 
 ## Publishable SDK key
 
 The [Device Billing SDK](/api-reference/device-billing/sdk) runs in the browser, so it uses a separate **publishable** key that can only read the menu and create checkouts for one merchant.
 
-Find it in **Dashboard → Integrations → Browser SDK access**, together with the **SDK merchantId** and the list of **Allowed origins**. Send both values on every request:
+Find it in **Dashboard → Integrations → Web Client Auth**, in the **Browser SDK access** section, together with the **SDK merchantId** and the list of **Allowed origins**. Each merchant has one publishable key, starting with `sk_fngin_`. Send both values on every request:
 
 ```text
 X-API-Key: <PUBLISHABLE_SDK_KEY>
 X-Merchant-ID: <SDK_MERCHANT_ID>
 ```
 
-Requests are accepted only from the browser origins you add to **Allowed origins**.
+`X-Merchant-ID` must equal the merchant's SDK merchantId. Requests are accepted only from the exact browser origins you add to **Allowed origins**; the browser's `Origin` header must match, and paths or wildcards are not allowed. A missing or mismatched origin is rejected with `403 FORBIDDEN`.

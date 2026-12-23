@@ -7,29 +7,42 @@ Scope: `devices:provision`
 
 Factory tools use these endpoints to fetch the exact firmware build to flash. Every firmware has a **unique code**, shown in **Dashboard → Firmware → Artifacts**.
 
+Requests on `/api/v1/device-provisioning` are limited to 60 per minute per client IP.
+
 ## Search firmware
 
-```
-GET /api/v1/device-provisioning/firmwares?unique_code={code}
+```text
+GET /api/v1/device-provisioning/firmwares
 ```
 
 | Parameter | Description |
 | --- | --- |
 | `unique_code` | Firmware unique code. |
-| `target_board`, `target_model` | Filter by hardware target. |
-| `is_active` | `true` for active builds only. |
-| `master_fleet` | `true` for master fleet builds only. |
-| `page`, `limit` | Pagination. |
+| `target_board`, `target_model` | Filter by hardware target (exact member, case-insensitive). |
+| `is_active` | `true` for active builds only. Any other value means inactive. |
+| `master_fleet` | `true` or `1` for master fleet builds only; any other value means not master fleet. |
+| `page`, `limit` | Pagination. `limit` defaults to 20, max 100. |
 
 ```json
 {
   "data": [
     {
       "id": "f1a9...",
+      "workspace_id": "3f1b...",
       "version": "1.4.0",
       "unique_code": "kata-harimau-01234",
+      "artifact_code": "kata-harimau",
+      "revision": 3,
+      "target_board": "esp32",
+      "target_model": "devkit",
+      "filename": "firmware.bin",
+      "file_url": "https://...",
       "file_size": 1048576,
-      "sha256": "3b7e..."
+      "is_active": true,
+      "master_fleet": false,
+      "tags": ["stable"],
+      "created_at": "2026-10-28T09:12:03Z",
+      "updated_at": "2026-10-28T09:12:03Z"
     }
   ],
   "total": 1,
@@ -38,9 +51,11 @@ GET /api/v1/device-provisioning/firmwares?unique_code={code}
 }
 ```
 
+The response lists the full firmware artifact records; `sha256` is not included in the JSON. Other record fields such as `signature_url`, `min_supported_version`, `release_notes`, `release_date`, `key_id`, `security_version`, `created_by`, and `rollback_count` appear when set.
+
 ## Get firmware by code
 
-```
+```text
 GET /api/v1/device-provisioning/firmwares/by-code/{code}
 ```
 
@@ -48,8 +63,21 @@ Returns one firmware in `data`, or `404` if no firmware in your workspace has th
 
 ## Download firmware
 
-```
+```text
 GET /api/v1/device-provisioning/firmwares/by-code/{code}/download
 ```
 
-Returns the firmware binary. Compare it with the `sha256` value before flashing.
+Returns the firmware binary with headers `X-Firmware-Version`, `X-Firmware-Unique-Code` and `X-Firmware-Sha256`. Compare the bytes against `X-Firmware-Sha256` before flashing. `X-Firmware-Signature` is not set on this endpoint.
+
+## Errors
+
+| Status | Error | When |
+| --- | --- | --- |
+| `400` | `MISSING_REQUIRED_FIELD` | The firmware code path is blank. |
+| `401` | `MISSING_AUTH_HEADER` | No API key was sent. |
+| `401` | `INVALID_TOKEN` | The key is invalid or revoked. |
+| `403` | `FORBIDDEN` | The key lacks `devices:provision`. |
+| `404` | `RESOURCE_NOT_FOUND` | No firmware in your workspace has this code. |
+| `429` | `QUOTA_EXCEEDED` | More than 60 requests per minute. |
+| `502` | `INVALID_STATE` | The stored binary failed its integrity check. |
+| `503` | `SERVICE_UNAVAILABLE` | OTA or storage is unavailable. |

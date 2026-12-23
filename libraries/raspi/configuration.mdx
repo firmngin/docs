@@ -21,30 +21,49 @@ from firmngin import KeysConfig
 keys = KeysConfig.from_file("keys.json")
 ```
 
-Download `keys.json` from the Firmngin dashboard. The SDK accepts dashboard fields such as `server_fingerprint_bytes` and sets TLS validation automatically.
+Download `keys.json` from the Firmngin dashboard. The SDK accepts the dashboard fields, including `server_fingerprint_bytes`, and picks the TLS validation mode from the fields that are present.
 
 ### Fields
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `device_id` | `str` | Device identifier |
-| `device_key` | `str` | Authentication key |
-| `decryptor` | `str` | Hex-encoded AES key for E2EE |
+| `device_id` | `str` | Device identifier (required) |
+| `device_key` | `str` | Authentication key (required) |
+| `service_ca_cert` | `str` | Service CA PEM for HTTPS device services (required) |
 | `validation_mode` | `str` | `"ca"`, `"pin"`, or `"both"` (optional) |
-| `ca_cert` | `str \| None` | CA certificate PEM |
-| `service_ca_cert` | `str` | Service CA PEM |
-| `client_cert` | `str \| None` | Client cert for mTLS |
+| `ca_cert` | `str \| None` | CA certificate PEM for the connection |
+| `client_cert` | `str \| None` | Client certificate for mTLS |
 | `private_key` | `str \| None` | Private key for mTLS |
-| `fingerprint_sha256` | `str \| None` | SHA-256 fingerprint |
-| `server_fingerprint_bytes` | `list` | Dashboard fingerprint bytes (optional) |
+| `fingerprint_sha256` | `str \| None` | SHA-256 fingerprint, 32 colon-separated hex bytes |
+| `firmngin_no_tls` | `bool` | Connect without TLS; development networks only |
+| `firmngin_api_base_url` | `str \| None` | Override the HTTPS device-service base URL |
+| `firmngin_ota_base_url` | `str \| None` | Override the OTA base URL |
 
-The `decryptor_key` property holds the parsed key bytes.
+`validation_mode` defaults to `both` when both `ca_cert` and `fingerprint_sha256` are present, `pin` when only the fingerprint is present, and `ca` when only the CA certificate is present. `ca_cert` is required for `ca` and `both`, and `fingerprint_sha256` is required for `pin` and `both`.
+
+`server_fingerprint_bytes` from the dashboard is accepted as input. A 32-byte list is converted to `fingerprint_sha256`; a 20-byte list is ignored.
+
+`KeysConfig.from_env()` reads the same fields from `FIRMNGIN_*` environment variables.
 
 ## ClientConfig
 
-| Field | Type | Description |
+| Field | Default | Description |
 | --- | --- | --- |
-| `keys` | `KeysConfig` | Device credentials (required) |
+| `keys` | — | Device credentials (required) |
+| `api_base_url` | Dashboard value | HTTPS base URL for device services |
+| `ota_base_url` | Dashboard value | OTA base URL |
+| `queue_path` | `None` | File path for the offline queue |
+| `queue_max_size` | `500` | Maximum queued messages |
+| `queue_max_bytes` | `5242880` | Maximum queue file size |
+| `queue_drain_batch_size` | `50` | Messages sent per drain pass |
+| `max_local_entity_values` | `256` | Local entity value cache size |
+| `connect_timeout_seconds` | `10.0` | Connection timeout |
+| `keepalive_seconds` | `60` | Connection keepalive |
+| `reconnect_initial_delay_seconds` | `1.0` | First reconnect delay |
+| `reconnect_max_delay_seconds` | `30.0` | Maximum reconnect delay |
+| `reconnect_max_attempts` | `None` | Retry limit; `None` retries forever |
+| `insecure` | `False` | Disable TLS verification; cannot be combined with `mtls` |
+| `mtls` | `True` | Require client certificate and private key |
 
 ## Debug mode
 
@@ -55,4 +74,10 @@ client.set_debug(True)
 client.connect()
 ```
 
-When enabled, `connect()` prints lifecycle messages (`starting`, `connected to server`) and `disconnect()` / `stop()` print `stopping` and `stopped`.
+When enabled, `connect()` prints the startup banner and lifecycle messages, and `disconnect()` prints `stopping` and `stopped`.
+
+## See also
+
+- [Installation](/libraries/raspi/installation)
+- [Entities and State](/libraries/raspi/entities)
+- [Events and Callbacks](/libraries/raspi/events)

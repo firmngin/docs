@@ -19,6 +19,8 @@ await client.push_entity(relay, "on")
 await client.push_entity(temperature, 27.5)
 ```
 
+Publish the current state once after connect, then only when the value changes. The platform keeps the last entity state, so a fixed timer adds traffic without adding information.
+
 ## Batch entities
 
 ```python
@@ -26,6 +28,21 @@ batch = client.push_batch_entities()
 batch.add(relay, "on")
 batch.add(temperature, 27.5)
 await batch.send()
+```
+
+`update_entities()` sends a batch directly from a dict.
+
+```python
+await client.update_entities({"relay": "on", "temperature": 27.5})
+```
+
+## Read local state
+
+`client.entity()` returns the last value the SDK knows for a key.
+
+```python
+value = client.entity(temperature)
+print(value.to_float(), value.to_string(), value.is_on())
 ```
 
 ## Entity commands
@@ -38,6 +55,18 @@ async def handle_relay(command: EntityCommand) -> None:
     print("relay:", command.value)
 ```
 
+## Location
+
+```python
+await client.push_location().lat(-6.208763).lon(106.845599).send()
+```
+
+Or with the keyword helper:
+
+```python
+await client.push_location_values(lat=-6.208763, lon=106.845599, accuracy=5.0)
+```
+
 ## Image upload
 
 ```bash
@@ -48,6 +77,8 @@ pip install firmngin[http]
 camera = Entity("camera")
 await client.upload_image(camera, "snapshot.jpg")
 ```
+
+`upload_image()` also accepts raw bytes with an explicit `content_type` and `filename`.
 
 ## See also
 

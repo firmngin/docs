@@ -6,13 +6,13 @@ description: "Complete reference for the firmngin/ota GitHub Action"
 The [`firmngin/ota`](https://github.com/firmngin/ota) GitHub Action builds firmware and publishes it to firmngin. It supports **PlatformIO** and **Arduino CLI**, auto-detects your project type, and can start fleet or single-device OTA.
 
 <Info>
-  **Before you start:** Generate an API token in **Dashboard → Integrations** with the **Firmware OTA** scope and add it to GitHub Secrets as `FIRMNGIN_API_TOKEN`. See [Step 1: Generate an API token](/firmware-ci-cd#step-1-generate-an-api-token).
+  **Before you start:** Create an API key in **Dashboard → Integrations** with the **Firmware OTA** permission and add it to GitHub Secrets as `FIRMNGIN_API_TOKEN`. See [Step 1: Create an API key](/firmware-ci-cd#step-1-create-an-api-key).
 </Info>
 
 ## Action reference
 
 ```yaml
-- uses: firmngin/ota@v1.1.3
+- uses: firmngin/ota@v1.1.6
   with:
     token: ${{ secrets.FIRMNGIN_API_TOKEN }}
     device-template-id: ${{ vars.FIRMNGIN_DEVICE_TEMPLATE_ID }}
@@ -31,9 +31,9 @@ The [`firmngin/ota`](https://github.com/firmngin/ota) GitHub Action builds firmw
 
 | Input | Required | Default | Description |
 | --- | --- | --- | --- |
-| `token` | Yes | — | API token from **Integrations** with **Firmware OTA** scope. Store as a GitHub secret. |
-| `device-template-id` | No* | `""` | Device template UUID — fleet rollout via template OTA policy. |
-| `device-secret-id` | No* | `""` | Device Secret ID — upload and OTA to one device. |
+| `token` | Yes | — | API key from **Integrations** with **Firmware OTA** permission. Store as a GitHub secret. |
+| `device-template-id` | No* | `""` | Device template UUID — upload for the template and apply its OTA policy. Required when your API key is bound to several templates. |
+| `device-secret-id` | No* | `""` | Device Secret ID — upload and start OTA on one device. |
 | `target-board` | No* | `""` | Board name for artifact-only upload (for example `esp32`). |
 | `target-model` | No* | `""` | Board model for artifact-only upload (for example `esp32`). |
 | `platform` | No | `auto` | Build tool: `auto`, `platformio`, or `arduino`. |
@@ -45,13 +45,23 @@ The [`firmngin/ota`](https://github.com/firmngin/ota) GitHub Action builds firmw
 
 \* Use **one** target mode per run: `device-template-id`, `device-secret-id`, or `target-board` + `target-model`.
 
+## Outputs
+
+| Output | Description |
+| --- | --- |
+| `firmware-id` | UUID of the uploaded firmware artifact. |
+| `firmware-version` | Version label stored on the artifact. |
+| `unique-code` | Firmware code shown in the dashboard. |
+
+Use them in later steps with `${{ steps.<id>.outputs.firmware-id }}`.
+
 ## What happens on each run
 
 1. Detect PlatformIO or Arduino project.
-2. Install the build toolchain for your board.
+2. Install the build toolchain for your board (and the Firmngin Arduino library for Arduino builds).
 3. Compile firmware.
 4. Resolve a version label.
-5. Upload to firmngin and start OTA when a target is configured.
+5. Upload to Firmngin and start OTA when a target is configured.
 
 ## Workflow examples
 
@@ -76,7 +86,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: firmngin/ota@v1.1.3
+      - uses: firmngin/ota@v1.1.6
         with:
           token: ${{ secrets.FIRMNGIN_API_TOKEN }}
           device-template-id: ${{ vars.FIRMNGIN_DEVICE_TEMPLATE_ID }}
@@ -106,7 +116,7 @@ jobs:
           KEYS_H: ${{ secrets.FIRMNGIN_KEYS_H }}
         run: printf '%s\n' "$KEYS_H" > path_to_your_folder/keys.h
 
-      - uses: firmngin/ota@v1.1.3
+      - uses: firmngin/ota@v1.1.6
         with:
           token: ${{ secrets.FIRMNGIN_API_TOKEN }}
           device-secret-id: ${{ secrets.FIRMNGIN_DEVICE_SECRET_ID }}
@@ -120,7 +130,7 @@ See [Arduino CLI CI/CD](/firmware-ci-cd-arduino-cli) for `keys.h` setup.
 ### Artifact only (manual deploy later)
 
 ```yaml
-- uses: firmngin/ota@v1.1.3
+- uses: firmngin/ota@v1.1.6
   with:
     token: ${{ secrets.FIRMNGIN_API_TOKEN }}
     target-board: esp32
@@ -132,7 +142,7 @@ Deploy later from **Dashboard → Firmware → Artifacts**.
 
 ### Pull request build (no upload)
 
-Build only on PRs — add `firmngin/ota` on merge to `main` if you want upload gated to protected branches.
+The action always uploads. To build only on pull requests, run your own build step there and add `firmngin/ota` to the workflow for pushes to `main`.
 
 ### Matrix build (multiple boards)
 
@@ -143,7 +153,7 @@ Use a GitHub Actions matrix with different `platformio-env`, `target-board`, and
 Pin the action for reproducible pipelines:
 
 ```yaml
-- uses: firmngin/ota@v1.1.3
+- uses: firmngin/ota@v1.1.6
 ```
 
 Use the latest stable tag from the [firmngin/ota releases](https://github.com/firmngin/ota/releases). Avoid `@main` in production.
@@ -151,19 +161,20 @@ Use the latest stable tag from the [firmngin/ota releases](https://github.com/fi
 ### After a successful run
 
 - **Dashboard → Firmware → Artifacts** — new firmware version
-- **Dashboard → Firmware → Workflow runs** — OTA progress (fleet or single device)
+- **Dashboard → Firmware → Workflow Runs** — OTA progress (fleet or single device)
 
 ## Troubleshooting
 
 ### Token missing or invalid
 
 - Store `FIRMNGIN_API_TOKEN` as a GitHub **secret**.
-- Regenerate the token in **Integrations** with **Firmware OTA** scope if auth fails.
+- Check the key in **Integrations → API keys**: it must be active, have **Firmware OTA**, and not be expired. Rotate or create a new key if needed.
 
 ### No deploy target configured
 
 - Set exactly one mode: `device-template-id`, `device-secret-id`, or both `target-board` and `target-model`.
 - For single-device mode, store `FIRMNGIN_DEVICE_SECRET_ID` in **Secrets** — an empty value causes this failure.
+- If your key is bound to several templates, set `device-template-id` or `device-secret-id`. A key bound to one template can omit `device-template-id`.
 
 ### Arduino sketch not found
 
@@ -185,11 +196,14 @@ Use the latest stable tag from the [firmngin/ota releases](https://github.com/fi
 
 - Confirm board/model on the device or template matches your build target.
 - For fleet OTA, verify the template has an active **Firmware OTA policy**.
+- If upload returns "Token is not allowed to deploy to this device template", the key is bound to a different template. Create a key for this template or upload without a template binding.
+- A single-device upload with a template-bound key fails when the device does not belong to a bound template.
 
 ### Device does not update after upload
 
 - Confirm the device is online.
-- Check **Firmware → Workflow runs** and device logs in the dashboard.
+- Check **Firmware → Workflow Runs** and device logs in the dashboard.
+- For a canary rollout, a run in **Awaiting promotion** waits for **Deploy to all devices** by a workspace owner.
 
 ### Firmware file too large
 

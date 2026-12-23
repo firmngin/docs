@@ -1,0 +1,56 @@
+---
+title: "Test an automation with an experiment"
+description: "Dry-run a saved automation with trigger values you enter, without sending commands to real devices"
+---
+
+An **Experiment** is a test run of your current automation graph with values you enter instead of live device events. Use it to check that triggers, conditions, branches, and AI nodes behave the way you expect, without waiting for a real event.
+
+Experiment runs inside **Live Debug**. Open an automation, select **Live Debug**, then turn on **Experiment**.
+
+## What an experiment does
+
+- It runs the graph **once** from the triggers or schedules you select.
+- **Device actions are mocked**: no command is sent to a real device. The trace shows the value each action would have sent, and compares it with the **Expected value** you entered.
+- **Webhooks and notifications are mocked** and are not delivered.
+- **AI nodes run for real** and are charged to your AI budget.
+- It is not saved: no execution history, no run list entry, and no side effects on your devices.
+
+Live Debug must be listening. The automation must be saved and enabled, with no unsaved edits, before Live Debug starts.
+
+## Set the inputs
+
+The **Experiment run** panel shows only the inputs the graph needs.
+
+### Device triggers
+
+Turn a trigger on or off with its checkbox. Expand it to set the reading value the trigger should fire with. You can enter values for several readings on the same device; each tab groups them.
+
+- **Use last value** fills in the entity's last reported value.
+- **Clear** removes an entered value.
+- **Previous value** is optional. Set it to check a trigger that fires on a change: set the same value to keep a `changed` trigger false.
+
+### Schedules, run conditions and snapshots
+
+- **Schedules** — choose which Schedule nodes to run.
+- **Trigger time** — the time the run should act as if it is; schedules and Time Window nodes use it.
+- **Skip delay waits** — delays finish at once instead of waiting in real time.
+- **Aggregate samples** — for each Aggregate node, comma-separated values such as `1, 2, 3`.
+- **Device snapshots** — override the state of other devices the graph reads. Only filled fields are sent.
+- **Expected values** — the value you expect each Device Action to send. The run flags a mismatch after it finishes.
+- **AI inputs** — extra instructions for AI nodes, and an image URL or uploaded image when the graph has an image node.
+
+## Run it
+
+Select **Execute**. The panel shows **Running…** and the simulated run appears on the Live Debug trace with an **Experiment** badge. Use **Stop** to cancel a running experiment.
+
+When the run finishes, the panel reports whether the expected values matched. Review the **Trace** view to see which path the graph took and what each node received and produced.
+
+<Note>
+  An experiment tests one graph with the inputs you set. It does not save a scenario to reuse, and it does not run a recorded history.
+</Note>
+
+## Related
+
+- [Live Debug and execution trace](/automations/live-debug) — read the run's steps and history
+- [Automations](/automations) — build and edit the workflow
+- [Automation notifications](/automations/notifications) — what the Send Notification node delivers on a live run

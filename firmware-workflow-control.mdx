@@ -1,6 +1,6 @@
 ---
 title: "Workflow control"
-description: "Approve, pause, resume, and abort firmware workflow runs"
+description: "Approve, pause, resume, promote, and abort firmware workflow runs"
 ---
 
 Workflow runs represent OTA execution in your workspace. Fleet rollouts expose extra controls for workspace owners.
@@ -10,8 +10,9 @@ Workflow runs represent OTA execution in your workspace. Fleet rollouts expose e
 | Action | Who |
 | --- | --- |
 | Approve rollout | Workspace **owner** (not the run creator) |
+| **Deploy to all devices** (promote a canary) | Workspace **owner** |
 | Pause / Resume / Abort | Workspace **owner** |
-| Cancel small batch / scheduled run | User with deploy access |
+| Cancel a small batch, scheduled run, or campaign | Workspace user |
 
 <Warning>
   The user who **created** a rollout cannot approve their own run when `approval_required` is enabled (maker-checker).
@@ -19,40 +20,55 @@ Workflow runs represent OTA execution in your workspace. Fleet rollouts expose e
 
 ## Approval workflow
 
-When policy has `approval_required`:
+When a policy has `approval_required`:
 
 1. Deploy creates a run in **Pending approval**.
 2. No OTA trigger is sent to devices yet.
-3. A workspace owner (other than the creator) clicks **Approve rollout**.
-4. Waves begin according to schedule and strategy.
+3. A workspace owner other than the creator clicks **Approve rollout**.
+4. Waves begin according to the schedule and strategy.
 
 If approval is not required, the rollout starts immediately after deploy.
 
 ## Pause, resume, and abort
 
-Available on fleet rollouts from the workflow detail panel (**Dashboard → Firmware → Workflow runs**).
+Available on fleet rollouts from the workflow detail panel (**Dashboard → Firmware → Workflow Runs**).
 
 | Action | Effect |
 | --- | --- |
-| **Pause** | Stop scheduling new waves. In-flight device updates may continue until they report a terminal state. |
-| **Resume** | Continue the rollout from the next wave or stage. |
-| **Abort rollout** | Permanently stop the rollout plan. No new waves are created. |
+| **Pause** | Stop scheduling new waves. In-flight device updates continue until they report a terminal state. |
+| **Resume** | Continue a **Paused** rollout from the next wave or stage. If a paused canary had already finished its canary stage, resume returns it to **Awaiting promotion**; resume does not promote. |
+| **Abort rollout** | Permanently stop the rollout plan. No new waves are created. Also available from the workflow list (**Abort** button on fleet runs). |
 
-Abort is also available from the workflow list (**Abort** button on fleet runs).
+## Canary promotion
+
+A `canary` rollout stops in **Awaiting promotion** after its canary stage. The detail panel shows **Deploy to all devices**; the run list shows **needs confirmation**.
+
+1. A workspace owner clicks **Deploy to all devices**.
+2. A confirmation dialog shows the canary counts: passed, failed, skipped, and how many devices remain.
+3. Confirm with **Deploy to all devices**. Firmngin starts the full-fleet stage.
+
+Promotion is refused (the run refreshes and stays as it was) when:
+
+- The run is no longer awaiting promotion, for example it was aborted or already promoted.
+- The firmware artifact changed, was deactivated, or is no longer deployable.
+- A canary device rolled back or failed to boot. Resolve it and **Resume** first.
+- The observation window has not elapsed, the failure threshold was exceeded, or the canary had no successful devices.
 
 ## Run statuses
 
-| Status | Meaning |
+| Status label | Meaning |
 | --- | --- |
-| Pending approval | Waiting for owner approval. |
+| Queued | Created, not yet started. |
+| Pending approval | Waiting for a workspace owner to approve. |
 | Scheduled | Waiting for `scheduled_at`. |
-| Running | Waves active or devices updating. |
-| Paused | Manually paused or gate/window blocked. |
-| Completed | Full rollout finished successfully. |
-| Partial failed | Some devices failed; review logs. |
-| Failed | Rollout aborted due to failure threshold or errors. |
+| In progress | Waves are active or devices are updating. |
+| Awaiting promotion | Canary stage finished; waiting for **Deploy to all devices**. |
+| Paused | Manually paused, or paused automatically by a gate, observation window, or rollback. |
+| Passed | Finished successfully. |
+| Partial failure | Finished with some failed devices. |
+| Failed | Stopped by a failure threshold or errors. |
 | Aborted | Stopped manually by an owner. |
-| Cancelled | Small batch or scheduled run cancelled before completion. |
+| Cancelled | A small batch or scheduled run was cancelled before completion. |
 
 ## FAQ
 
@@ -61,16 +77,21 @@ Abort is also available from the workflow list (**Abort** button on fleet runs).
 Common causes:
 
 - `min_observation_minutes` has not elapsed since the last wave.
-- `min_success_percent` was not met — fix failures, then **Resume**.
-- Maintenance window ended — rollout resumes when the window opens again.
+- `min_success_percent` was not met, or the current stage had no successful devices. Fix the failures, then **Resume**.
+- A rollback storm: devices reported `rolled_back` or `boot_failed`. Resolve the firmware, then **Resume**. After a resume, only rollbacks reported later count.
+- The maintenance window ended. The rollout continues when the window opens again.
 
 ### Only some devices updated
 
-Expected with **canary** or **staged_expand**. The current stage percent defines how much of the fleet is eligible. Wait for the next stage or check the **Rollout stages** timeline.
+Expected with **canary** or **staged_expand**. In a canary, the run waits for **Deploy to all devices**. In `staged_expand`, the current stage percent defines how much of the fleet is eligible; wait for the next stage or check the **Rollout stages** bar.
 
-### Approve button missing
+### Deploy to all devices button missing
 
-You are not the workspace owner, you are the creator, or the run is not in **Pending approval**.
+You are not the workspace owner, the run is not in **Awaiting promotion**, or the run is stopped in **Paused** because of a rollback. Resume first.
+
+### A device failed or rolled back
+
+Open the workflow run and expand the device to see its log, OTA phase, progress, and error message. Use **Re-run** on a failed device or **Re-run failed (N)** to queue all failed devices again. See [OTA updates](/ota-updates#device-side-firmware-updates).
 
 ## API
 

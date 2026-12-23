@@ -12,6 +12,7 @@ Register handlers with `client.on(Event.X, handler)` on `AsyncClient` or `Client
 | `Event.PAYMENT` | `Payment` | Payment updates |
 | `Event.PAYMENT_PENDING` | `Payment` | Payment is pending |
 | `Event.PAYMENT_SUCCESS` | `Payment` | Payment succeeded |
+| `Event.POSTPAID_READY` | `Payment` | Postpaid order ready |
 | `Event.INIT` | `Init` | Initial device configuration, including business mode |
 | `Event.DISPENSE` | `Dispense` | Vending SKU list to dispense |
 | `Event.MERCHANT_STATUS` | `str` | Merchant status changed |
@@ -20,10 +21,12 @@ Register handlers with `client.on(Event.X, handler)` on `AsyncClient` or `Client
 | `Event.DEVICE_STATUS` | `DeviceStatus` | Device lifecycle change |
 | `Event.ENTITY_COMMAND` | `EntityCommand` | Entity command (all entities) |
 | `Event.ACTIVE_SESSION` | `ActiveSession` | Active paid session |
-| `Event.USAGE` | `Usage` | Usage / limit updates |
+| `Event.USAGE` | `Usage` | Usage updates |
 | `Event.METADATA_PENDING` | `str` | Pending-payment metadata JSON |
+| `Event.METADATA_ACTIVE_SERVICE` | `str` | Active-service metadata JSON |
 | `Event.METADATA_EXPIRED` | `str` | Expired-payment metadata JSON |
 | `Event.METADATA_SUCCESS` | `str` | Successful-payment metadata JSON |
+| `Event.METADATA_POSTPAID_READY` | `str` | Postpaid-ready metadata JSON |
 | `Event.ERROR` | `Exception` | Runtime error |
 
 ## Register handlers
@@ -40,9 +43,24 @@ async with AsyncClient(config) as client:
             print("paid:", payment.order_id)
 ```
 
+## Payment type
+
+Every `Payment` exposes mutually exclusive `is_post_paid` and `is_pre_paid` flags, separate from `is_pending` and `is_success`.
+
+```python
+@client.on(Event.PAYMENT)
+def handle_payment(payment: Payment) -> None:
+    if payment.is_post_paid:
+        print("postpaid order ready:", payment.order_id)
+    if payment.is_pre_paid:
+        print("prepaid order update:", payment.order_id)
+```
+
+`Event.POSTPAID_READY` uses the same `Payment` fields: item title, price, order ID, and quantity. When the catalog item has postpaid-ready metadata, it arrives separately through `Event.METADATA_POSTPAID_READY`.
+
 ## Init business mode
 
-Use `Init` helpers to detect service vs vending business mode.
+Use `Init` helpers to detect service and vending business mode.
 
 ```python
 from firmngin import Event, Init
@@ -89,14 +107,14 @@ def on_pending(raw_json: str) -> None:
     data = json.loads(raw_json)
 ```
 
-## Usage limits
+## Usage
 
 ```python
 from firmngin import Event, Usage
 
 @client.on(Event.USAGE)
 def on_usage(usage: Usage) -> None:
-    print(usage.used, usage.limit, usage.near_limit, usage.limit_exceeded)
+    print(usage.used, usage.limit, usage.remaining, usage.percentage)
 ```
 
 ## Per-entity commands
@@ -112,11 +130,15 @@ def handle_relay(command: EntityCommand) -> None:
 ## Active session
 
 ```python
+from firmngin import ActiveSession
+
 @client.on(Event.ACTIVE_SESSION)
 async def handle_session(session: ActiveSession) -> None:
     if session.can_run:
         await session.end_session()
 ```
+
+`ActiveSession` exposes `is_active()`, `can_run`, `order_id`, `entity()`, and `end_session()`.
 
 ## Error handling
 
@@ -125,3 +147,8 @@ async def handle_session(session: ActiveSession) -> None:
 async def handle_error(error: Exception) -> None:
     print("error:", error)
 ```
+
+## See also
+
+- [Entities and State](/libraries/raspi/entities)
+- [Examples](/libraries/raspi/examples)

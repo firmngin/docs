@@ -1,15 +1,15 @@
 ---
 title: "Webhooks"
-description: "Receive alarm events on your own server"
+description: "Receive workspace events on your own server"
 ---
 
-Webhooks send an HTTPS `POST` to your server when something happens in your workspace, for example an alarm is triggered. Create and test endpoints in **Dashboard → Webhooks**. Each endpoint has its own **signing secret**, shown when you create it.
+Webhooks are in **beta**. They send an HTTPS `POST` to your server when something happens in your workspace, for example an alarm is triggered. Add and test endpoints in **Dashboard → Webhooks**. Each endpoint has its own **signing secret**, shown when you create it.
 
-Endpoints must use `https://`.
+Endpoints must use `https://`, must not contain credentials, and must resolve to a public address. Redirects are not followed. You can subscribe to specific events or leave **Events** empty to receive every catalog event.
 
 ## Request format
 
-```
+```text
 POST https://your-server.example.com/firmngin
 Content-Type: application/json
 X-Firmngin-Event: sink.alarm
@@ -20,6 +20,8 @@ X-Firmngin-Signature: sha256=5d41...
 Idempotency-Key: 7c2d...
 ```
 
+The body is always exactly two keys, `event` and `data`:
+
 ```json
 {
   "event": "sink.alarm",
@@ -28,15 +30,21 @@ Idempotency-Key: 7c2d...
     "rule_id": "c03f...",
     "rule_name": "Freezer too warm",
     "rule_type": "THRESHOLD",
+    "evaluation_mode": "INSTANT",
     "state": "TRIGGERED",
     "severity": "CRITICAL",
-    "value": -2.5,
+    "value": "-2.5",
     "operator": "GT",
     "threshold_min": -5,
     "message": "Temperature above limit",
     "device_id": "8f0c...",
-    "device_entity_id": "temp",
+    "device_name": "Freezer 01",
+    "device_entity_id": "41b2...",
+    "entity_key": "temperature",
+    "entity_name": "Freezer temperature",
     "workspace_id": "3f1b...",
+    "user_id": "a9d0...",
+    "cooldown_seconds": 600,
     "occurred_at": "2026-10-28T03:10:00Z"
   }
 }
@@ -47,11 +55,28 @@ Idempotency-Key: 7c2d...
 | Event | Sent when |
 | --- | --- |
 | `sink.alarm` | An alarm changes state: `TRIGGERED`, `RESOLVED`, or `ACKNOWLEDGED`. |
-| `sink.test` | You press **Test Connection** in the dashboard. |
+| `device.bound` | A device is bound to an owner through the hardware inventory. |
+| `device.unbound` | A device's ownership binding is closed. |
+| `device.transferred` | A bound device is transferred to a new owner. |
+| `device.retired` | A device is scrapped from sale. |
+| `automation.notification` | A `send_notification` automation node fires with the webhook channel. |
+
+`sink.test` is used only for **Send test** in the dashboard and is never sent automatically. Event names must match exactly. An endpoint subscribed to no events receives all six.
+
+### Payload data
+
+| Event | `data` fields |
+| --- | --- |
+| `sink.alarm` | `event_id`, `rule_id`, `rule_name`, `rule_type`, `evaluation_mode`, `state`, `severity`, `value` (string), `message`, `device_id`, `device_entity_id`, `workspace_id`, `user_id`, `occurred_at`. Optional: `operator`, `threshold_min`, `threshold_max`, `target_availability`, `cooldown_seconds`, `device_name`, `entity_key`, `entity_name`, `resolved_at`, `acknowledged_at`. |
+| `device.bound`, `device.unbound`, `device.transferred`, `device.retired` | `device_id`, `name`, `sale_state`, `claim_code`, `workspace_id`, `bound`, optional `binding` (`id`, `source`, `status`, `bound_name`, `bound_ref`, `bound_at`), optional `reason`. |
+| `automation.notification` | `automation_id`, `automation_name`, `execution_id`, `title`, `message`, `workspace_id`, `occurred_at`, and when the automation runs on a device: `device_id`, `device_name`. |
+| `sink.test` | `message`, `endpoint_id`, `endpoint_name`, `workspace_id`, `sent_at`. Carries `X-Firmngin-Test: true`. |
+
+`severity` is `INFO`, `WARNING`, or `CRITICAL`. `rule_type` is `THRESHOLD` or `AVAILABILITY`. `sale_state` is `unlisted`, `in_stock`, `bound`, or `scrapped`.
 
 ## Verify the signature
 
-The signature is an HMAC-SHA256 of `<X-Firmngin-Timestamp>.<raw request body>`, keyed with your signing secret, in hex. Always check it against the raw body before trusting a request, and reject old timestamps.
+The signature is an HMAC-SHA256 of `<X-Firmngin-Timestamp>.<raw request body>`, keyed with your signing secret, in hex with a `sha256=` prefix. Always check it against the exact raw body before trusting a request, and reject old timestamps.
 
 ```js
 import crypto from "node:crypto";
@@ -71,10 +96,12 @@ function isValidWebhook(rawBody, headers, secret) {
 }
 ```
 
-## Responding and retries
+## Delivery, retries, and the circuit breaker
 
-- Reply with any `2xx` status within a few seconds. Do slow work after replying.
-- Failed deliveries are retried with increasing delays. After several failures in a row, deliveries to that endpoint pause for a short cool-down and then resume on their own. A passing **Test Connection** resumes them right away.
-- The same event can arrive more than once. Use `Idempotency-Key` to skip duplicates.
+- Reply with any `2xx` status. The response body is read up to 64 KB and ignored for the outcome. The request body is capped at 256 KB.
+- A failed delivery is retried after a backoff of `attempts²` seconds (1 second after the first failure, 4 after the second, and so on) until the endpoint's **Max attempts** is reached. **Max attempts** defaults to 3 and accepts 1 to 10. **Timeout** defaults to 3000 ms and accepts 100 to 10000.
+- After 5 consecutive destination failures (connection errors, `408`, `429`, or `5xx`) the endpoint's circuit breaker opens and its pending deliveries pause. The cooldown starts at 30 seconds and doubles with each trip, capped at 1 hour, with ±20% jitter. When the cooldown ends a single probe delivery runs; a success closes the breaker and resets the trip count. A `4xx` response does not trip the breaker. You can close an open breaker right away with **Reset circuit**.
+- **Send test** sends one synchronous `sink.test` delivery using the endpoint's own URL, timeout, and signing secret, even while the breaker is open. The test is recorded in **Recent deliveries**. A passing test closes the breaker; a failing test does not open or extend it.
+- The same event can arrive more than once. Use `Idempotency-Key` to skip duplicates. Failed deliveries can be requeued from **Recent deliveries**.
 
 See [Alarms](/api-reference/devices/alarms) to read alarm rules and events on demand.

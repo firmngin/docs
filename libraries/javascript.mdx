@@ -1,25 +1,55 @@
 ---
-title: "JavaScript Library"
-description: "Node.js integration notes for tools, gateways, and simulators"
+title: "JavaScript"
+description: "Call the Firmngin API from Node.js tools, simulators, and service integrations"
 ---
 
-Use the JavaScript library for Node.js tools, simulators, gateways, and service integrations that need to interact with firmngin device or platform APIs.
+Firmngin does not publish a Node.js SDK or npm package yet. Use the Firmngin HTTP API directly from Node.js or any JavaScript runtime with a `fetch` implementation.
 
-## Use this library for
+## What you can build
 
-- Device simulators.
-- Gateway processes that bridge non-MQTT devices.
-- Your own tools that read device state.
-- Automation helpers that need API access.
+- Device simulators and test harnesses.
+- Backend services that read device state or send commands.
+- Automation helpers and internal tools.
+- Server-side integrations that react to webhooks.
 
-## Security note
+## Authenticate
 
-Do not ship backend API tokens to browser code. Browser UI should call the firmngin backend through authenticated user sessions, not through service tokens embedded in JavaScript bundles.
+Create a workspace API token in **Dashboard → Integrations → Create API key** and keep it in server-side code or environment configuration only. Send it in the `Authorization` header:
 
-## Basic client setup
+```javascript
+const response = await fetch(
+  "https://api.firmngin.dev/api/saas/v1/devices/{device_id}/locations/latest",
+  {
+    headers: {
+      Authorization: `Bearer ${process.env.FIRMNGIN_API_TOKEN}`,
+    },
+  },
+);
 
-Create an API token in **Dashboard → Integrations** and keep it in server-side code or environment configuration only. See the [API reference](/api-reference/introduction) for every endpoint.
+const body = await response.json();
+```
 
-## Standard errors
+`X-API-Key` is also accepted instead of `Authorization`. See [Authentication](/api-reference/authentication) for scopes and token limits.
 
-Always prefer the standard `error` and `message` fields when displaying API errors.
+## Errors
+
+Failed requests return an HTTP status code and a JSON body with `error` and `message`:
+
+```json
+{
+  "error": "INVALID_TOKEN",
+  "message": "Token does not have devices:control scope"
+}
+```
+
+Check `response.ok` and show `message` to the operator. See [API reference](/api-reference/introduction) for the status codes.
+
+## Browser code
+
+Do not put a workspace API token in browser code. For checkout on your own website, use the [Browser SDK](/api-reference/device-billing/sdk) with a publishable key and allowed origins. For everything else, call Firmngin from your backend.
+
+## See also
+
+- [API reference](/api-reference/introduction)
+- [Authentication](/api-reference/authentication)
+- [Webhooks](/api-reference/webhooks)

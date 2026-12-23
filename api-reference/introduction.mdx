@@ -7,7 +7,7 @@ The firmngin API lets your own software work with the devices in your workspace:
 
 ## Base URL
 
-```
+```text
 https://api.firmngin.dev
 ```
 
@@ -17,11 +17,15 @@ All requests use HTTPS. Request and response bodies are JSON unless a page says 
 
 | Credential | Where to get it | Used for |
 | --- | --- | --- |
-| **Workspace API token** | **Dashboard → Integrations → Generate Token** | Server-to-server calls: devices, provisioning, firmware |
-| **Publishable SDK key** + **SDK merchantId** | **Dashboard → Integrations → Browser SDK access** | Browser checkout for a Device Billing merchant |
-| **Webhook signing secret** | **Dashboard → Webhooks** | Verifying events firmngin sends to you |
+| **API key** | **Dashboard → Integrations → API keys → Create API key** | Server-to-server calls: devices, provisioning, firmware |
+| **Publishable SDK key** + **SDK merchantId** | **Dashboard → Integrations → Web Client Auth** | Browser checkout for a Device Billing merchant |
+| **Webhook signing secret** | **Dashboard → Webhooks** (beta) | Verifying events firmngin sends to you |
 
 See [Authentication](/api-reference/authentication) for headers and scopes.
+
+## Rate limit
+
+Requests to the `/api/saas/v1` surface share a cap of **120 requests per minute per client IP**, checked before the token is validated. Exceeding it returns `429` with error `QUOTA_EXCEEDED`. Individual endpoints have their own, tighter budgets — see each page.
 
 ## Errors
 
@@ -30,28 +34,31 @@ Failed requests return an HTTP status code and a JSON body with a stable code an
 ```json
 {
   "error": "INVALID_TOKEN",
-  "message": "Token does not have devices:control scope"
+  "message": "Invalid API token"
 }
 ```
 
 | Status | Meaning |
 | --- | --- |
 | `400` | The request is missing a field or has an invalid value. |
-| `401` | The token is missing, invalid, revoked, or lacks the required scope. |
+| `401` | The token is missing, invalid, or revoked. |
 | `402` | The workspace needs a top-up before this action can run. |
-| `403` | The token is not allowed to act on this resource. |
+| `403` | The token is valid but lacks the required scope, or the resource is not allowed for it. |
 | `404` | The resource does not exist or belongs to another workspace. |
 | `409` | The resource is in a state that does not allow this action. |
-| `429` | Too many requests. Wait and retry. |
-| `503` | The device is offline or the service is temporarily unavailable. |
+| `429` | Too many requests (`QUOTA_EXCEEDED`). Wait and retry. |
+| `500` | An unexpected server error. |
+| `503` | The device is offline, the rate limiter is unavailable, or a service is temporarily down. |
+
+An insufficient scope returns `403` with `FORBIDDEN` and header `WWW-Authenticate: Bearer error="insufficient_scope", scope="<required scope>"`.
 
 ## Pagination
 
-List endpoints accept `page` (starting at `1`) and `limit`, and return the totals alongside the results.
+List endpoints accept `page` (starting at `1`) and `limit`, and return the totals alongside the results. The default limit and maximum vary per endpoint.
 
 ## Dates
 
-Send dates in ISO 8601 format, for example `2026-10-01T00:00:00Z`. Responses use UTC.
+Send dates in ISO 8601 format, for example `2026-10-01T00:00:00Z`. Responses use UTC unless a page says otherwise.
 
 ## Firmware flashing
 
