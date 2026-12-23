@@ -1,0 +1,105 @@
+---
+title: "Usage invoices"
+description: "HTTP API to list your monthly usage invoices and download them as PDF"
+---
+
+Base path: `/api/v1/users/usage/invoices`
+
+These endpoints use the signed-in dashboard session (`Authorization: Bearer <session-token>`), not a workspace API token. They return only the invoices of the signed-in account. Each month the system issues one invoice per account for the month before; see [Monthly invoice](/billing/credits#monthly-invoice) for what it contains and when it is emailed.
+
+## List invoices
+
+```text
+GET /api/v1/users/usage/invoices
+```
+
+Returns up to 120 invoices, newest month first. There is no pagination.
+
+```json
+{
+  "data": [
+    {
+      "id": "0b8f6f58-3c1e-4c5a-9a53-7a0d3f1d2c11",
+      "invoice_number": "INV-202612-1A2B3C4D",
+      "window": "202612",
+      "period_label": "December 2026",
+      "email_status": "sent",
+      "issued_at": "2027-01-01T02:00:00Z",
+      "sent_at": "2027-01-01T02:10:00Z",
+      "paid_at": "2027-01-03T08:15:00Z",
+      "currency": "USD",
+      "headline": "$1.25 USD paid from balance",
+      "payment_status": "paid",
+      "total_micros": 1250000,
+      "paid_from_balance_micros": 1250000,
+      "unpaid_micros": 0,
+      "date_of_issue": "2027-01-01T00:00:00Z",
+      "date_due": "2027-01-01T00:00:00Z"
+    }
+  ]
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `id` | Invoice ID. Use it for the PDF download. |
+| `invoice_number` | Number printed on the invoice. |
+| `window` | The billed month as `YYYYMM`. |
+| `period_label` | The billed month in words, for example `December 2026`. |
+| `email_status` | Delivery of the invoice email: `pending`, `sent`, `failed`, or `skipped`. |
+| `issued_at` | When the invoice was created (UTC). |
+| `sent_at` | When the email was sent. Absent until it is sent, and for `skipped` invoices. |
+| `paid_at` | When an amount that was due was fully paid. Absent if it was never due or is still unpaid. |
+| `currency` | Always `USD`. |
+| `headline` | One-line summary, for example `$1.25 USD paid from balance`. |
+| `payment_status` | `due`, `paid`, `zero`, `contract`, or `credit`. See below. |
+| `total_micros` | Total charged for the month. |
+| `paid_from_balance_micros` | The part covered by your credit balance. |
+| `unpaid_micros` | The part still unpaid. |
+| `date_of_issue` | Issue date shown on the invoice. |
+| `date_due` | Due date shown on the invoice. |
+
+Amounts are in **micros**: `1,000,000` micros equal `1 USD`. The payment fields (`payment_status`, the amounts, `headline`, `paid_at`) reflect payments up to now, so they change when you top up and an amount due is collected.
+
+### Payment status
+
+| `payment_status` | Meaning |
+| --- | --- |
+| `zero` | Nothing to pay this month. |
+| `paid` | Your balance covered the invoice. |
+| `due` | Part or all of the invoice is unpaid. Top up to pay it. |
+| `contract` | Billed under your own agreement, not from the credit balance. |
+| `credit` | The month ended with an amount returned to your balance. |
+
+### Email status
+
+| `email_status` | Meaning |
+| --- | --- |
+| `pending` | Created, not yet emailed, or waiting for a retry. |
+| `sent` | The email with the PDF was sent. |
+| `failed` | The email could not be delivered after repeated retries. The invoice is still available here. |
+| `skipped` | Your account had no activity that month, so no email was sent. The invoice is still available here. |
+
+## Download an invoice as PDF
+
+```text
+GET /api/v1/users/usage/invoices/{id}/pdf
+```
+
+Returns the invoice as `application/pdf` with `Content-Disposition: attachment; filename="firmngin-invoice-<invoice_number>.pdf"`. The PDF is built from the numbers frozen when the invoice was issued, with the payment status as of now, so downloading it twice gives the same figures.
+
+```bash
+curl https://api.firmngin.dev/api/v1/users/usage/invoices/{id}/pdf \
+  -H "Authorization: Bearer <session-token>" \
+  -o invoice.pdf
+```
+
+## Errors
+
+| Status | Error | When |
+| --- | --- | --- |
+| `401` | `MISSING_AUTH_HEADER` | You are not signed in. |
+| `404` | `RESOURCE_NOT_FOUND` | The ID is not a valid invoice ID, or the invoice belongs to another account. |
+| `500` | `INTERNAL_ERROR` | The invoices could not be loaded or the PDF could not be built. |
+
+See [API reference](/api-reference/introduction#errors) for the error format.

@@ -101,7 +101,9 @@ Returns `201` with the order and how to pay it:
 
 Open `payment_url` (or show `qr_code` when present) so the customer can pay. Order `status` is one of `pending`, `processing`, `paid`, `expired`, or `cancelled`. `payment_url`, `checkout_session_id`, `checkout_token_id`, `qr_code`, `qr_reference_id`, and `expires_at` are omitted when empty.
 
-Keep the `guest_token` in the visitor's browser. It identifies their orders.
+### Getting a guest token
+
+The `guest_token` is created by firmngin together with each order, and this response is the only place you receive it. There is no separate endpoint to request one, and you cannot choose or generate your own. A token belongs to the one order it was issued for, so a visitor with three orders has three tokens. Store each token in the visitor's browser (for example next to the `order_code`) to read that order later.
 
 <Note>
   In production, checkout requests must pass the human verification check. Generate a token in the browser and pass it as `turnstile_token`; the browser must send a JSON `Content-Type`. A missing or rejected token returns `403 TURNSTILE_INVALID`. Contact firmngin support to enable verification for your website domain before going live.
@@ -115,7 +117,7 @@ When the merchant has no active device, the request returns `409 RESOURCE_CONFLI
 GET /api/v1/sdk/transactions?guest_token={guest_token}
 ```
 
-Supports `status`, `page`, and `limit` (default `10`, max `100`).
+`guest_token` is required and must be a token returned by [Create a transaction](#create-a-transaction); without it the request returns `400 INVALID_INPUT`. The response contains the order that token was issued for. To show several orders, call this once per stored token. Supports `status`, `page`, and `limit` (default `10`, max `100`).
 
 ```json
 {

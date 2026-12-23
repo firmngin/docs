@@ -233,6 +233,13 @@
             "pages": [
               "api-reference/webhooks"
             ]
+          },
+          {
+            "group": "Credits and invoices",
+            "pages": [
+              "api-reference/usage-credit",
+              "api-reference/usage-invoices"
+            ]
           }
         ]
       }

@@ -1,0 +1,180 @@
+---
+title: "Credit balance and usage"
+description: "HTTP API for your credit balance, this month's usage, the price of one more device, and where your credit went"
+---
+
+Base path: `/api/v1/users/usage`
+
+These endpoints use the signed-in dashboard session (`Authorization: Bearer <session-token>`), not a workspace API token. They return only the data of the signed-in account. For what is charged and when, see [Credits and billing](/billing/credits). For monthly invoices, see [Usage invoices](/api-reference/usage-invoices).
+
+<Note>
+  Money fields ending in `_micros` are integers in millionths of a US dollar: `1,000,000` micros equal `1 USD`. Other money fields are decimal USD values sent as strings, for example `"0.06"`.
+</Note>
+
+## Current usage
+
+```text
+GET /api/v1/users/usage/current
+```
+
+Returns this month's usage and your balance. Everything is inside `plan_usage`.
+
+```json
+{
+  "plan_usage": {
+    "messages": {
+      "feature": "mqtt",
+      "used": 4200,
+      "limit": 10000,
+      "granularity": "month",
+      "window": "202612",
+      "ttl_seconds": 1036800,
+      "block_size": 1000
+    },
+    "devices": {
+      "devices": 4,
+      "free_devices": 2,
+      "billable_devices": 2,
+      "price_usd": "0.50",
+      "period": "month",
+      "billing_window": "202612",
+      "mode": "credit"
+    },
+    "ai_credit": {
+      "balance": "4.25",
+      "monthly_balance": "0",
+      "monthly_window": "202612",
+      "total": "4.25",
+      "pricing_mode": "credit"
+    },
+    "data_retention": { "paid_days": 90, "free_days": 7, "active_days": 90 }
+  }
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `messages` | Device messages used this month. `used` is the count, `limit` is the free allowance, `block_size` is how many messages one paid block covers, and `ttl_seconds` is the time until the month resets. |
+| `devices` | How many devices you have (`devices`), how many are free (`free_devices`), how many are charged (`billable_devices`), and the monthly price of one (`price_usd`). `billing_window` is the month as `YYYYMM`. |
+| `storage` | Stored file size against your free allowance. Includes `used`, `limit`, `free_bytes`, `block_size_bytes`, `blocks_paid`, `blocks_needed`, and `block_price_usd`. |
+| `ai_credit` | `balance` is your credit balance in USD. `monthly_balance` is the monthly AI credit that is still left. `total` is the two added up. |
+| `data_retention` | How many days of history are kept: `paid_days` while you hold credit, `free_days` otherwise, and `active_days` for your account now. |
+
+The object also holds counters for other features, such as automation runs, firmware downloads, and AI usage. Each has the same shape as `messages`: `used`, `limit`, `granularity`, and `window`. A counter that cannot be read returns `{ "error": "..." }` in its place instead of failing the whole request.
+
+## Price of one more device
+
+```text
+GET /api/v1/users/usage/device-rent-quote
+```
+
+Shows what creating one more device would cost you today. It uses the same rules as device creation, so the quote and the real charge agree.
+
+```json
+{
+  "data": {
+    "charge_now": "0.25",
+    "remaining_days": 15,
+    "days_in_month": 31,
+    "full_price": "0.50",
+    "next_charge_at": "2027-01-01T00:00:00Z",
+    "next_charge_amount": "0.50",
+    "prorated": true,
+    "is_free_slot": false,
+    "can_afford": true,
+    "mode": "credit",
+    "billable_devices": 2,
+    "free_devices": 2
+  }
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `charge_now` | What is taken from your balance today. This is the price for the days left in the month, or `0` while a free slot is available. |
+| `remaining_days`, `days_in_month` | The split used to work out `charge_now`. |
+| `full_price` | The monthly price of one device. |
+| `next_charge_at` | When the full price is charged next: the 1st of the month, 00:00 in the billing timezone. |
+| `next_charge_amount` | What that charge will be for this device. `0` for a free slot. |
+| `prorated` | `false` when creating the device today already costs a whole month. |
+| `is_free_slot` | `true` while your free allowance still has room. |
+| `can_afford` | Whether your balance covers `charge_now`. Always `true` when nothing is charged, or when you are billed under your own agreement. |
+| `billable_devices`, `free_devices` | Your current devices charged and free. |
+
+When the price is not set, the quote is returned with zero values.
+
+## Where your credit went
+
+```text
+GET /api/v1/users/usage/wallet-sankey?period=month&period_key=2026-12
+```
+
+Breaks down spending for a day or a month, as data for a flow chart: what was covered by the free allowance, what was paid from your balance, and what is still unpaid, split by category.
+
+| Parameter | Description |
+| --- | --- |
+| `period` | `today` or `month`. Default `month`. |
+| `period_key` | The day as `YYYY-MM-DD` for `today`, or the month as `YYYY-MM` for `month`. Default is the current day or month. |
+
+An invalid `period` or `period_key` returns `400 INVALID_INPUT`.
+
+```json
+{
+  "data": {
+    "period": "month",
+    "period_key": "2026-12",
+    "from": "2026-12-01",
+    "to": "2026-12-31",
+    "timezone": "Asia/Jakarta",
+    "currency": "USD",
+    "total_micros": 1250000,
+    "wallet": {
+      "free_remaining_micros": 0,
+      "topup_remaining_micros": 4250000,
+      "remaining_micros": 4250000,
+      "grant_micros": 0,
+      "unlimited": false
+    },
+    "categories": [
+      {
+        "key": "devices",
+        "label": "Devices",
+        "wallet_micros": 1000000,
+        "free_micros": 500000,
+        "unpaid_micros": 0,
+        "used_micros": 1500000,
+        "breakdown": [
+          { "key": "...", "label": "Greenhouse sensor", "wallet_micros": 500000, "free_micros": 0, "unpaid_micros": 0, "used_micros": 500000 }
+        ]
+      }
+    ],
+    "nodes": [
+      { "name": "source:wallet", "label": "Wallet", "category": "source", "value": 1250000 }
+    ],
+    "links": [
+      { "source": "source:wallet", "target": "devices", "value": 1000000 }
+    ],
+    "workspaces": []
+  }
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `period`, `period_key`, `from`, `to` | The period that was used. |
+| `timezone` | The timezone the days and months were cut in. |
+| `total_micros` | Total spent in the period. |
+| `wallet` | Your AI credit now: `free_remaining_micros` (free credit), `topup_remaining_micros` (credit you added), and their sum `remaining_micros`. `unlimited` is `true` when the free credit has no limit. For your full balance, use `ai_credit.balance` from [Current usage](#current-usage). |
+| `categories` | One row per category: `ai`, `devices`, `messages`, `storage`, `workspaces`, or `other`. `wallet_micros` was paid from your balance, `free_micros` was covered by the free allowance, `unpaid_micros` is still unpaid, and `used_micros` is the total use. `breakdown` splits a category further, for example by device or by AI product. |
+| `nodes`, `links` | The same numbers as a flow chart. Sources are `source:free`, `source:wallet`, and `source:unpaid`. Each link goes from a source to a category. |
+| `workspaces` | The same spending, split per workspace. It adds up to `categories`. |
+
+## Errors
+
+| Status | Error | When |
+| --- | --- | --- |
+| `400` | `INVALID_INPUT` | `period` or `period_key` is not valid. |
+| `401` | `MISSING_AUTH_HEADER` | You are not signed in. |
+| `500` | `INTERNAL_ERROR` | The quote could not be worked out. |
+
+See [API reference](/api-reference/introduction#errors) for the error format.
