@@ -3,7 +3,7 @@ title: "Devices"
 description: "Device identity, platforms, availability, entities, logs, and dashboard monitoring"
 ---
 
-Devices are the primary runtime unit in firmngin. A device has credentials, a platform, entity values, availability, logs, dashboards, map metadata, firmware state, and optional Device Billing settings.
+Devices are the primary runtime unit in Firmngin. A device has credentials, a platform, entity values, availability, logs, dashboards, map metadata, firmware state, and optional Device Billing settings.
 
 Open **Devices → Device Registry** to see every device in the workspace. The list shows each device's icon, route badge, firmware version, status, and last seen time. Select a device to open its detail page, which has tabs for Overview, Entities, AI Usage, Alarms, Entities Log, Location Logs, OTA Logs, and Secrets.
 
@@ -24,7 +24,7 @@ Open **Devices → Device Registry** to see every device in the workspace. The l
 | Secret key | Private credential for device authentication. Never expose it in docs, screenshots, or browser logs. |
 | Display name | Human-readable name shown in dashboards and public pages when allowed. |
 | Icon | Optional image shown on device cards and the device sidebar. |
-| Device type | **Generic**, **Gateway**, or **Sub Devices** (route target). See [Gateway devices](/devices/gateway). |
+| Device type | **Generic**, **Gateway**, or **Sub Devices** (route target). |
 
 ## Platforms
 
@@ -83,13 +83,11 @@ A Gateway keeps its own availability. A Sub Device's availability is effective t
 - **Map View** shows device locations on a map with altitude and speed tracks.
 - **Hide locations** and the location tree filter the list by location. See [Locations](/devices/locations).
 - **Edit Device** lets you rename the device, change its protocols, and edit its route when it is a Sub Device.
-- Select **Terminal** on a device detail page to follow its live debug log. See [Debug terminal](/devices/debug).
+- Select **Terminal** on a device detail page to follow its live debug log.
 
 ## Related
 
 - [Device Templates](/device-templates)
-- [Gateway devices](/devices/gateway)
-- [Device health](/devices/health)
 - [Locations](/devices/locations)
-- [Bulk create devices](/devices/bulk-create)
+- [Create devices in bulk](/device-templates#creating-devices-from-a-template)
 - [Device rent](/device-rent)

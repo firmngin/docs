@@ -1,6 +1,6 @@
 ---
 title: "Test an automation with an experiment"
-description: "Dry-run the current automation graph with entered trigger values, before or instead of connecting real devices"
+description: "Dry-run a saved automation with trigger values you enter, without sending commands to real devices"
 ---
 
 An **Experiment** is a test run of your current automation graph with values you enter instead of live device events. Use it to check that triggers, conditions, branches, and AI nodes behave the way you expect, without waiting for a real event.
@@ -15,7 +15,7 @@ Experiment runs inside **Live Debug**. Open an automation, select **Live Debug**
 - **AI nodes run for real** and are charged to your AI budget.
 - It is not saved: no execution history, no run list entry, and no side effects on your devices.
 
-Live Debug must be listening, and the graph is the current editor graph. Unsaved edits are tested as they are on the canvas.
+Live Debug must be listening. The automation must be saved and enabled, with no unsaved edits, before Live Debug starts.
 
 ## Set the inputs
 

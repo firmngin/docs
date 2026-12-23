@@ -6,6 +6,10 @@
     {
       "source": "/mcp",
       "destination": "/mcp-setup"
+    },
+    {
+      "source": "/plans",
+      "destination": "/billing/credits"
     }
   ],
   "colors": {
@@ -33,8 +37,18 @@
             "group": "Devices",
             "pages": [
               "devices",
+              "devices/locations",
               "devices/security",
               "device-templates"
+            ]
+          },
+          {
+            "group": "Dashboards",
+            "pages": [
+              "dashboard/overview",
+              "dashboard/widgets",
+              "dashboard/history-and-charts",
+              "dashboard/sharing"
             ]
           },
           {
@@ -73,14 +87,33 @@
               "ai-agents",
               "always-on-agents",
               "mcp-setup",
-              "automations",
-              "channels"
+              "channels",
+              {
+                "group": "Automations",
+                "root": "automations",
+                "pages": [
+                  "automations/live-debug",
+                  "automations/simulations",
+                  "automations/notifications"
+                ]
+              },
+              "forecasting"
             ]
           },
           {
             "group": "Billing",
             "pages": [
-              "device-rent"
+              "billing/credits",
+              "device-rent",
+              "billing/workspaces"
+            ]
+          },
+          {
+            "group": "Platform",
+            "pages": [
+              "applications",
+              "platform/storage",
+              "platform/regions"
             ]
           },
           {
@@ -132,6 +165,7 @@
                   "libraries/arduino/entities",
                   "libraries/arduino/device-billing",
                   "libraries/arduino/ota-media-location",
+                  "libraries/arduino/audio",
                   "libraries/arduino/examples"
                 ]
               },

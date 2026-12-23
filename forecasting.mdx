@@ -50,7 +50,7 @@ On the widget, **Show forecast** turns the forecast view on or off for that widg
 - **Show budget** draws the monthly budget as a line; **Shade weekends** marks weekends on charts.
 - The **Stat Card** adds the projected month total under the current value.
 
-The summary line above the chart names the projected total and the monthly budget; when the projection is off track it names the gap (**Over budget by** or **Short of**).
+The summary line above the chart names the projected total and the monthly budget; when the projection is off track it names the gap (**Over budget by** or **Short of budget by**).
 
 ### Monthly budget
 
@@ -75,7 +75,7 @@ The **Show forecast** switch only hides the forecast on that widget; it does not
 Each forecast reading is mirrored as a read-only JSON entity on the device with a key starting `forecast_`. It has one field per forecast part (`anomaly`, `threshold`, `projection`), each with a `status` and the numbers behind it.
 
 - In an automation, a **Device Trigger** can watch the forecast entity.
-- A **Compare** node can read one field inside the JSON value with **Field path** (for example `threshold.status`) and **Field type**. The `changed` operator is not available for a field inside a JSON value.
+- A **Compare** node can read one field inside the JSON value. Choose it under **Value to compare**, for example `threshold.status`. The `changed` operator is not available for a field inside a JSON value.
 
 Forecast values cannot be changed or commanded from the dashboard, API, or automations.
 
