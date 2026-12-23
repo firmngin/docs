@@ -61,7 +61,7 @@ The body is always exactly two keys, `event` and `data`:
 | `device.retired` | A device is scrapped from sale. |
 | `automation.notification` | A `send_notification` automation node fires with the webhook channel. |
 
-`sink.test` is used only for **Send test** in the dashboard and is never sent automatically. Catalog events compared as exact names; an endpoint subscribed to no events receives all six.
+`sink.test` is used only for **Send test** in the dashboard and is never sent automatically. Event names must match exactly. An endpoint subscribed to no events receives all six.
 
 ### Payload data
 
