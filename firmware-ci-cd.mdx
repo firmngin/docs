@@ -38,22 +38,22 @@ The **API keys** tab lists existing keys for the workspace. If you have no keys 
 
 1. Click **Create API key**.
 2. On the **Create API key** page, fill in:
-   - **Key name** — a label you will recognize later (for example `github-ota-production` or `staging-firmware`).
-   - **Permissions** — select **Firmware OTA**. At least one permission is required.
-   - **Device templates** — required for **Firmware OTA**; pick the template or templates this key may deploy to.
-   - **Artifact codes** — optional; leave empty to allow every firmware artifact in the workspace.
-   - **Expires** — 30 days, 90 days (recommended), 1 year, 2 years, or Never expires.
+   - **Name** — a label you will recognize later (for example `github-ota-production` or `staging-firmware`).
+   - **Permissions** — click **Deploy firmware from CI**, or select **Firmware OTA** yourself. At least one permission is required.
+   - **Limit to device templates** — optional; leave it empty to allow every template in the workspace, including ones you add later.
+   - **Limit to artifact codes** — optional; choose which firmware the key can read and flash. This does not limit uploads.
+   - **Expires after** — 30 days, 90 days (selected by default), 1 year, 2 years, or Never.
 3. Click **Create API key**.
 
 <Note>
-  A **Firmware OTA** key must be bound to at least one device template. A key bound to one template can omit `device-template-id`; Firmngin uses that template as the target. A key bound to several templates must specify `device-template-id` or `device-secret-id`. Uploads to any other template are rejected.
+  A key with no template limit must name its target on every upload: `device-template-id`, `device-secret-id`, or `target-board` with `target-model`. A key limited to one template can omit `device-template-id`; Firmngin uses that template as the target. A key limited to several templates must specify `device-template-id` or `device-secret-id`, and uploads to any other template are rejected.
 </Note>
 
 ### Copy the key immediately
 
-After creation, Firmngin shows the full key **once**. A warning banner reminds you that it will not be shown again.
+After creation, Firmngin shows the full key **once**.
 
-1. Click **Copy** next to the key.
+1. Click **Copy key**.
 2. Paste it into a password manager or directly into GitHub Secrets (see Step 2).
 3. Click **Done** to return to the Integrations list.
 

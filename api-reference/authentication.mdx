@@ -5,7 +5,7 @@ description: "API keys, scopes, and SDK keys"
 
 ## API keys
 
-Create a key in **Dashboard → Integrations → API keys → Create API key**. Give it a **Key name** and choose its **Permissions**. You can also limit it to specific **Device templates** and **Artifact codes**, and set an **Expires** date.
+Create a key in **Dashboard → Integrations → API keys → Create API key**. Give it a **Name**, choose its **Permissions**, and pick when it **Expires**. Firmware and provisioning keys can also be limited to specific device templates, and firmware keys to specific artifact codes.
 
 The full key is shown **once**, so copy it right away.
 
@@ -41,7 +41,7 @@ Give each key only the scopes it needs. Every request is checked against the key
 
 ### Key binding
 
-A key can be limited to specific **Device templates**: provisioning, bundle, factory-line, and firmware upload then only accept devices and templates on that list. **Artifact codes** limit the key to named firmware artifact families on the artifact and flash endpoints. **Merchants**, under **Advanced**, records attribution only and does not restrict access.
+A key can be limited to specific **Device templates**: provisioning, bundle, factory-line, and firmware upload then only accept devices and templates on that list. Without a limit, the key works with every template in its workspace, including ones you add later. **Artifact codes** limit the key to named firmware artifact families on the artifact and flash endpoints, not on firmware upload. **Merchants** records attribution only and does not restrict access.
 
 Requests to the `/api/saas/v1` surface are limited to 120 per minute per client IP before the key is checked.
 

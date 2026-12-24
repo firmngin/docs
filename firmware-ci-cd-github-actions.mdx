@@ -174,7 +174,7 @@ Use the latest stable tag from the [firmngin/ota releases](https://github.com/fi
 
 - Set exactly one mode: `device-template-id`, `device-secret-id`, or both `target-board` and `target-model`.
 - For single-device mode, store `FIRMNGIN_DEVICE_SECRET_ID` in **Secrets** — an empty value causes this failure.
-- If your key is bound to several templates, set `device-template-id` or `device-secret-id`. A key bound to one template can omit `device-template-id`.
+- If your key is bound to several templates, set `device-template-id` or `device-secret-id`. A key bound to one template can omit `device-template-id`. A key with no template limit must always set a target.
 
 ### Arduino sketch not found
 

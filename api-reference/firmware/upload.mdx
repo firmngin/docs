@@ -34,7 +34,7 @@ curl -X POST https://api.firmngin.dev/api/v1/firmware-ci-cd/upload \
 | `tags` | No | Comma-separated list or a JSON array of tags. |
 | `security_version` | No | Rollback-protection counter; values below `1` are stored as `1`. |
 
-Send either `device_template_id` or `device_secret_id`, not both. A key bound to more than one device template must send `device_template_id`. A key bound to a single template deploys only to that template.
+Send either `device_template_id` or `device_secret_id`, not both. A key bound to more than one device template must send `device_template_id`. A key bound to a single template deploys only to that template. A key with no template limit can deploy to any template in its workspace, and must send one target.
 
 ### Response
 
@@ -76,6 +76,6 @@ The endpoint accepts 30 requests per minute per client IP and 30 per minute per 
 | `401` | `INVALID_TOKEN` | The key is invalid or revoked. |
 | `402` | `QUOTA_EXCEEDED` | Storage quota exceeded. |
 | `403` | `FORBIDDEN` | The key is not allowed to deploy to this template. |
-| `404` | `RESOURCE_NOT_FOUND` | The `artifact_code` family does not exist. |
+| `404` | `RESOURCE_NOT_FOUND` | The `artifact_code` family does not exist, or `device_template_id` is not a template in your workspace. |
 | `429` | `QUOTA_EXCEEDED` | Rate limit exceeded. |
 | `503` | `SERVICE_UNAVAILABLE` | The rate limiter is unavailable. |
