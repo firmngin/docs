@@ -47,6 +47,14 @@ Returns this month's usage and your balance. Everything is inside `plan_usage`.
       "total": "4.25",
       "pricing_mode": "credit"
     },
+    "api_requests": {
+      "feature": "api_requests",
+      "used": 52340,
+      "limit": 1000000,
+      "remaining": 947660,
+      "window": "202612",
+      "resets_at": "2027-01-01T00:00:00Z"
+    },
     "data_retention": { "paid_days": 90, "free_days": 7, "active_days": 90 }
   }
 }
@@ -57,6 +65,7 @@ Returns this month's usage and your balance. Everything is inside `plan_usage`.
 | `messages` | Device messages used this month. `used` is the count, `limit` is the free allowance, `block_size` is how many messages one paid block covers, and `ttl_seconds` is the time until the month resets. |
 | `devices` | How many devices you have (`devices`), how many are free (`free_devices`), how many are charged (`billable_devices`), and the monthly price of one (`price_usd`). `billing_window` is the month as `YYYYMM`. |
 | `storage` | Stored file size against your free allowance. Includes `used`, `limit`, `free_bytes`, `block_size_bytes`, `blocks_paid`, `blocks_needed`, and `block_price_usd`. |
+| `api_requests` | Server-to-server API requests this month against the monthly quota: `used`, `limit`, `remaining`, and `resets_at`. See [Monthly quota](/api-reference/introduction#monthly-quota). |
 | `ai_credit` | `balance` is your credit balance in USD. `monthly_balance` is the monthly AI credit that is still left. `total` is the two added up. |
 | `data_retention` | How many days of history are kept: `paid_days` while you hold credit, `free_days` otherwise, and `active_days` for your account now. |
 

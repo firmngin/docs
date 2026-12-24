@@ -27,6 +27,22 @@ See [Authentication](/api-reference/authentication) for headers and scopes.
 
 Requests to the `/api/saas/v1` surface share a cap of **120 requests per minute per client IP**, checked before the token is validated. Exceeding it returns `429` with error `QUOTA_EXCEEDED`. Individual endpoints have their own, tighter budgets — see each page.
 
+## Monthly quota
+
+Each account can make **1,000,000 requests per month** to the `/api/saas/v1` surface. All API keys of the account share it. The month follows the UTC calendar and resets on the 1st at 00:00 UTC. Requests from the dashboard and the [Browser SDK](/api-reference/device-billing/sdk) do not count. The limit is set by firmngin and can be changed for your account on request.
+
+Every response on this surface shows where you stand:
+
+| Header | Meaning |
+| --- | --- |
+| `X-Quota-Limit` | Requests allowed this month. |
+| `X-Quota-Remaining` | Requests left this month. |
+| `X-Quota-Reset` | When the quota resets, as an ISO 8601 time. |
+
+After the quota is used up, requests return `429` with error `QUOTA_EXCEEDED` and a `Retry-After` header (seconds until the reset). Nothing is charged for going over; requests simply wait for the next month. This is separate from the per-minute limit above.
+
+You can also read your usage from the dashboard API: see `api_requests` in [Current usage](/api-reference/usage-credit#current-usage).
+
 ## Errors
 
 Failed requests return an HTTP status code and a JSON body with a stable code and a readable message:
