@@ -296,15 +296,13 @@
   "thumbnails": {
     "fonts": {
       "family": "Plus Jakarta Sans"
-    }
+    },
+    "background": "/images/Gemini_Generated_Image_cfadd23b280ed84a.jpeg"
   },
   "icons": {
     "library": "lucide"
   },
   "description": "Firmware Engine the IoT platform with AI built in. Build, secure, and scale without managing infrastructure.",
-  "fonts": {
-    "family": "Plus Jakarta Sans"
-  },
   "seo": {
     "metatags": {
       "og:image": "https://firmngin.dev/og-firmware-engine-v3.jpg",
