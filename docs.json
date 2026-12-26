@@ -270,7 +270,7 @@
     "links": [],
     "primary": {
       "type": "button",
-      "label": "Dashboard",
+      "label": "Get Started",
       "href": "https://firmngin.dev/login"
     }
   },
@@ -303,11 +303,11 @@
   },
   "description": "Firmware Engine the IoT platform with AI built in. Build, secure, and scale without managing infrastructure.",
   "fonts": {
-    "family": "Poppins"
+    "family": "Plus Jakarta Sans"
   },
   "seo": {
     "metatags": {
-      "og:image": "https://firmngin.dev/preview.jpg",
+      "og:image": "https://firmngin.dev/og-firmware-engine-v3.jpg",
       "og:image:width": "1781",
       "og:image:height": "883",
       "og:image:alt": "Firmngin IoT platform with AI built in",
@@ -320,7 +320,7 @@
       "measurementId": "G-NSL04D6QEV"
     }
   },
-  "background": {
-    "decoration": "gradient"
+  "appearance": {
+    "default": "system"
   }
 }
