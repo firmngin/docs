@@ -7,7 +7,9 @@ keywords: ["factory", "CLI", "provisioning", "mass production", "firmngin-factor
 
 The Firmngin Factory CLI (`firmngin-factory`) prepares physical boards from your production computer. It installs one shared factory image on each board, gives the board its own identity, and waits for it to come online before recording it as provisioned.
 
-Use this page for installation, sign-in, and commands. To follow the interactive screens, see [Factory setup and unit checks](/fleet-batches/factory-checks).
+You can also use the CLI to compile and flash one board from an Arduino sketch or a PlatformIO project, check whether that build can receive OTA updates later, and script station work.
+
+Use this page for installation, sign-in, commands, and local builds. To follow the interactive screens, see [Factory setup and unit checks](/fleet-batches/factory-checks).
 
 ## How one board is prepared
 
@@ -25,19 +27,35 @@ If a step fails, the device is not recorded as provisioned.
 
 ## Before you start
 
-- A [device batch](/fleet-batches/create-batch) in your workspace.
+- A [device batch](/fleet-batches/create-batch) in your workspace for batch provisioning.
 - A tested [master firmware image](/firmware-master-fleet) ending in `.merged.bin`, built with the current Firmngin library and `FIRMNGIN_FACTORY_SERIAL=1`.
-- A production computer with macOS, Linux, or 64-bit Windows (Intel or AMD), and a USB data cable.
+- A production computer with macOS, Linux, or Windows (Intel or ARM), and a USB data cable.
 
 ## Install the CLI
 
 Run this command in a terminal. On Windows, use Git Bash.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/firmngin/factory-cli/main/install | bash
+curl -fsSL https://firmngin.dev/install | bash
 ```
 
 The installer verifies the download before installing it. Run the same command again to update to the latest release.
+
+Install a specific version when you need a pinned build:
+
+```bash
+curl -fsSL https://firmngin.dev/install | bash -s -- --version 0.1.0
+```
+
+For build and flash commands, install the toolchain your project uses:
+
+- **Arduino sketches:** `arduino-cli` in `PATH`, or the copy bundled with Arduino IDE 2. Cores are not installed automatically; when one is missing, the error prints the exact `arduino-cli core install <vendor:arch>` command.
+- **PlatformIO projects:** `pio` (or `platformio`) in `PATH`.
+- **Factory provisioning:** `esptool` for generic firmware.
+
+<Note>
+  `run`, `ports`, `boards`, `settings`, `monitor`, and `agent-guide` need no Firmngin login and never read saved credentials. The project's own `keys.h` provides device identity.
+</Note>
 
 ## Sign in with your Firmngin account
 
@@ -133,6 +151,193 @@ The CLI selects its access in this order:
   Keep API tokens and downloaded device identities private. Do not commit them to a repository or include them with a product.
 </Warning>
 
+## Build and flash one board
+
+Compile a sketch (`.ino`) or a PlatformIO project (`platformio.ini`) and flash one board with the settings you would otherwise choose in the Arduino IDE Tools menu or in `platformio.ini`. Nothing is batched or claimed, and no Firmngin account is involved.
+
+### Interactive flow
+
+Open `firmngin-factory` and choose **Build & Flash**.
+
+1. Pick a recent project or browse to a folder. `.ino` sketches and folders containing `platformio.ini` are marked.
+2. Review the summary: project, type, environment or board, port, settings, and erase flash.
+3. Choose **Compile & Flash**, **Compile only**, or **Serial monitor**. Enter a row to change it; **Settings** opens the full option list.
+4. After a successful flash: **Enter** repeats, **m** opens the monitor, and **Esc** returns to the summary.
+
+Values from a previous visit are restored per project, so a repeat visit is usually just Enter. Erase flash is per run and off by default; it wipes saved WiFi credentials and device identity.
+
+### Command line
+
+Compile and flash the project in the current directory:
+
+```bash
+firmngin-factory run
+```
+
+PlatformIO project with an environment, port, and monitor after flashing:
+
+```bash
+firmngin-factory run ./firmware --env esp32dev --port /dev/cu.usbmodem1101 --monitor
+```
+
+Arduino sketch with board options for this run only:
+
+```bash
+firmngin-factory run ./blink --fqbn esp32:esp32:esp32s3 \
+  --option UploadSpeed=921600 --option USBMode=default --port /dev/cu.usbmodem1101
+```
+
+Compile only without touching a board:
+
+```bash
+firmngin-factory run ./blink --compile-only --verbose
+```
+
+Erase the whole flash before uploading:
+
+```bash
+firmngin-factory run ./firmware --erase --port /dev/ttyUSB0
+```
+
+Discover connected boards and ports:
+
+```bash
+firmngin-factory ports
+firmngin-factory boards esp32s3
+```
+
+`--fqbn` and `--option` are Arduino-only. On a PlatformIO project, `run` reports an error and points at `platformio.ini` or `settings set`. Every flash compiles first, so the board always receives the current source and settings.
+
+### Settings
+
+Show every setting, its value, allowed values, and whether it is editable:
+
+```bash
+firmngin-factory settings ./blink --fqbn esp32:esp32:esp32s3
+firmngin-factory settings ./firmware --env esp32dev
+```
+
+Change settings for an Arduino sketch. Values are saved per project outside the sketch folder:
+
+```bash
+firmngin-factory settings set ./blink board=esp32:esp32:esp32s3
+firmngin-factory settings set ./blink UploadSpeed=460800 monitor_baud=115200
+firmngin-factory settings set ./blink board=esp32:esp32:esp32s3 PSRAM=opi
+```
+
+Arduino sketches offer every option in the board's Tools menu plus `build_flags` and `monitor_baud`.
+
+For PlatformIO, `platformio.ini` remains the source of truth. The command shows the exact lines that change and asks before writing:
+
+```bash
+firmngin-factory settings set ./firmware upload_speed=921600
+firmngin-factory settings set ./firmware board_build.partitions=min_spiffs.csv
+firmngin-factory settings set ./firmware monitor_speed=921600 --yes
+```
+
+PlatformIO settings include board, platform, framework, upload and monitor speed, CPU and flash options, partitions, filesystem, memory type, build type, `build_flags`, `lib_deps`, and `lib_ldf_mode`. An empty value returns to the default:
+
+```bash
+firmngin-factory settings set ./firmware upload_speed= --yes
+```
+
+Multi-line values still need to be edited directly in `platformio.ini`. The command refuses when the key is multi-line, when the file changed on disk since it was read, or when the environment lives in an `extra_configs` file. Without a terminal and without `--yes`, it writes nothing.
+
+### Serial monitor
+
+```bash
+firmngin-factory monitor --port /dev/cu.usbmodem1101 --baud 115200
+```
+
+Stop the monitor on its own with a timeout:
+
+```bash
+firmngin-factory monitor --port /dev/cu.usbmodem1101 --baud 115200 --timeout 30s
+```
+
+Or start the monitor after a flash:
+
+```bash
+firmngin-factory run ./firmware --port /dev/cu.usbmodem1101 --monitor --monitor-timeout 30s
+```
+
+The timer starts when monitoring starts. If the port never opened before the timeout, the command fails. Ctrl+C exits with code `130`.
+
+## OTA readiness
+
+The first flash over USB decides whether a device can receive OTA updates later. After every ESP32 build, the CLI reads the partition table it just built and reports the result:
+
+```text
+app: .../blink.ino.bin
+ota: ready (app 1100 KB of 1920 KB per slot, 57%)
+```
+
+The CLI warns when there is only one app slot (`huge_app`, `no_ota`), when the app is too large for a slot, when the flash size is smaller than the partition table, or when a Firmngin project's `keys.h` is missing `OTA_FIRMWARE_PUBLIC_KEY` or `SERVICE_CA_CERT`. These are warnings; the build is still flashed.
+
+Choose a layout with two OTA slots before the first flash of a fresh board:
+
+```bash
+firmngin-factory settings set ./blink PartitionScheme=min_spiffs
+firmngin-factory settings set ./firmware board_build.partitions=min_spiffs.csv
+```
+
+Set a firmware version from the command line:
+
+```bash
+firmngin-factory settings set ./blink 'build_flags=-DFIRMNGIN_FIRMWARE_VERSION="1.2.0"'
+firmngin-factory settings set ./firmware 'build_flags=-DFIRMNGIN_FIRMWARE_VERSION=\"1.2.0\"'
+```
+
+Upload the application file as an OTA update, then release it from the dashboard:
+
+```bash
+firmngin-factory firmware upload --ota --file .../blink.ino.bin --version 1.2.0 \
+  --target-board ESP32 --target-model esp32:esp32:esp32
+firmngin-factory firmware list --ota
+```
+
+The board and model must match `setFirmwareInfo(version, board, model)` in the firmware. A `partitions.csv` in the sketch folder is used instead of `PartitionScheme`. Flashing over WiFi with ArduinoOTA (`espota`) is not supported; `run` uses USB.
+
+## Script and AI agent automation
+
+Every result command accepts `--json`. On success, stdout holds exactly one JSON document; on failure, stdout is empty, errors and progress go to stderr, and the exit code is non-zero.
+
+```bash
+firmngin-factory ports --json
+firmngin-factory boards esp32s3 --json
+firmngin-factory settings ./firmware --env esp32dev --json
+```
+
+`run --json` reports `project`, `type`, `board`, `env`, `port`, `build_dir`, `compiled`, `flashed`, `app`, and `ota`. The `ota` object contains `ready`, `problems`, `warnings`, `app_size`, and `slot_size`, or `null` when no build analysis applies. `run --json` cannot be combined with `--monitor`; run `monitor` as a separate command.
+
+For a coding agent, print the built-in guide first:
+
+```bash
+firmngin-factory agent-guide
+```
+
+The guide describes the safe loop, which commands require explicit permission, and the authentication rules. Other script behavior:
+
+- No command prompts when stdin is not a terminal.
+- `settings set` on PlatformIO refuses without `--yes` when there is no terminal.
+- `bundle fetch --json` requires `--output`, so private key material never lands on stdout.
+- With several USB boards connected, `run` and `monitor` ask for `--port` instead of guessing.
+- `monitor --timeout` and `run --monitor --monitor-timeout` stop by themselves and exit `0`.
+- Exit code is non-zero on every failure; Ctrl+C returns `130`. Ctrl+C cancels a compile immediately. During erase or upload, the flash finishes first so a half-written board does not boot; press it again to force.
+
+A CI-style compile-only check:
+
+```bash
+firmngin-factory settings ./firmware --env esp32dev --json > settings.json
+firmngin-factory run ./firmware --env esp32dev --compile-only --verbose
+```
+
+## What the CLI saves
+
+- `~/.config/firmngin-factory/projects.json` (or beside `FIRMNGIN_FACTORY_CONFIG`), mode `0600`, written atomically: per project the chosen board (FQBN), board options, PlatformIO environment, monitor baud, and last port. Never inside your sketch folder.
+- Arduino build output: `<user cache>/firmngin-factory/build/<hash>`, keyed by the sketch path.
+- `platformio.ini` is edited only by `settings set` or the TUI Settings row, and only after the shown change is confirmed.
+
 ## Troubleshooting
 
 <AccordionGroup>
@@ -150,6 +355,15 @@ The CLI selects its access in this order:
   </Accordion>
   <Accordion title="The session has expired">
     Run `firmngin-factory login` and sign in again.
+  </Accordion>
+  <Accordion title="arduino-cli or a board core is missing">
+    Install `arduino-cli` or use the copy bundled with Arduino IDE 2. When a board core is missing, the error prints the exact `arduino-cli core install <vendor:arch>` command. Board settings come from the installed core.
+  </Accordion>
+  <Accordion title="Compile or flash failed">
+    Fix the compiler error shown in the terminal and run the same command again. Flash is not started when compile fails. If the serial port cannot be opened, close any serial monitor using that port and check the cable.
+  </Accordion>
+  <Accordion title="OTA readiness shows a warning">
+    Use a partition scheme with two app slots, make the firmware fit the slot, or add the missing OTA key to `keys.h`. The warning does not block USB flashing, but OTA updates will not work reliably on that layout.
   </Accordion>
 </AccordionGroup>
 
