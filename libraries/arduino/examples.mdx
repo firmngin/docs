@@ -15,7 +15,7 @@ Most examples follow this setup:
 - Upload the sketch with Arduino IDE or PlatformIO.
 - Watch Serial output during first connection.
 
-The ESP-NOW gateway examples use `keys.h` and Wi-Fi on the gateway, and `ChildKeys.h` on the node. See [Gateway pairing and discovery](/libraries/arduino/gateway).
+The ESP-NOW gateway examples use `keys.h` and Wi-Fi on the gateway, and the child's own `keys.h` (only `DEVICE_ID` and `DEVICE_KEY`) on the node. See [Gateway pairing and discovery](/libraries/arduino/gateway).
 
 ## Example list
 
@@ -37,7 +37,7 @@ Sketches are grouped by category folder: `examples/<Group>/<Sketch>/<Sketch>.ino
 | Example | Use it for |
 | --- | --- |
 | [EspNowGateway](https://github.com/firmngin/Firmngin-Arduino/tree/main/examples/Connectivity/EspNowGateway) | ESP-NOW gateway that relays readings and commands for a paired node. Pair it from the dashboard. |
-| [EspNowSubDevice](https://github.com/firmngin/Firmngin-Arduino/tree/main/examples/Connectivity/EspNowSubDevice) | ESP-NOW node using `FirmnginNode` and `ChildKeys.h`; reports pin 1 and accepts commands on pin 4. |
+| [EspNowSubDevice](https://github.com/firmngin/Firmngin-Arduino/tree/main/examples/Connectivity/EspNowSubDevice) | ESP-NOW node using `FirmnginNode` and its own `keys.h`; reports pin 1 and accepts commands on pin 4. |
 | `EthernetExample` | Running Firmngin over SPI Ethernet instead of Wi-Fi. |
 | [GatewayDiscovery](https://github.com/firmngin/Firmngin-Arduino/tree/main/examples/Connectivity/GatewayDiscovery) | ESP-NOW gateway with a serial discovery and pairing menu. |
 | `GatewayRelayExample` | Relaying a sub device through a gateway with `ChildNode`; the child is simulated, not ESP-NOW. |
