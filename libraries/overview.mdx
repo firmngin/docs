@@ -1,0 +1,56 @@
+---
+title: "Libraries overview"
+sidebarTitle: "Overview"
+description: "Compare the Arduino, ESP-IDF, and Python clients for Firmngin devices."
+keywords: ["ESP32", "Arduino", "ESP-IDF", "Python", "Raspberry Pi"]
+---
+
+## Choose a client
+
+- **[Arduino](/libraries/arduino)** — Choose this for an ESP32 sketch in Arduino IDE or PlatformIO. Call `fngin.loop()` from the sketch’s main loop.
+- **[ESP-IDF](/libraries/esp-idf)** — Choose this for a native ESP32 project using CMake and FreeRTOS. Your application manages the network and passes its connection state to `linkUp()`.
+- **[Python SDK](/libraries/raspi)** — Choose this for Raspberry Pi, a Linux kiosk, or a Python application. Use `Client` for blocking calls or `AsyncClient` for asyncio.
+
+## Feature comparison
+
+“Yes” means the client provides the feature. A dash means the client has no built-in API for it.
+
+| Feature | Arduino | ESP-IDF | Python SDK |
+| --- | --- | --- | --- |
+| Runtime | Arduino on ESP32 | ESP-IDF 5.1 to 5.x | Python 3.9+ |
+| Device credentials | `keys.h` | `keys.h` or stored identity | `keys.json` |
+| MQTT with mTLS | Yes | Yes | Yes |
+| Entity commands and state updates | Yes | Yes | Yes |
+| Batch updates | Yes | Yes | Yes |
+| Offline queue | Yes | Yes | Yes |
+| Automatic command reporting | GPIO readback | GPIO readback | Source revision¹ |
+| Gateway for sub devices | Yes | Yes | — |
+| Device health reports | Opt-in | Opt-in | — |
+| Cloud logs | Yes | Yes | — |
+| OTA firmware updates | Yes | Yes | — |
+| Image upload | Yes | Yes | HTTP extra² |
+| Location updates | Yes | Yes | `AsyncClient` |
+| Audio playback and recording | I2S | I2S | — |
+
+## Device Billing
+
+| Feature | Arduino | ESP-IDF | Python SDK |
+| --- | --- | --- | --- |
+| Payment and verification events | Yes | Yes | Yes |
+| Usage and active session events | Yes | Yes | Yes |
+| End a session from the device | Yes | Yes | `AsyncClient` |
+| Vending dispense events | Yes | Yes | Yes |
+| Request or cancel a terminal QR | Yes | Yes | Source revision¹ |
+| Kiosk menu and order management | — | — | HTTP extra² |
+
+¹ Python package `0.0.2` lacks automatic command reporting and Terminal QR. Use a [source revision](/libraries/raspi/installation) that includes these methods. Automatic reporting sends the command value. To confirm a physical output, read the hardware and publish the measured state.
+
+² Install `firmngin[http]` for image uploads and kiosk checkout.
+
+## API references
+
+| Client | Device API | Billing |
+| --- | --- | --- |
+| Arduino | [Methods and events](/libraries/arduino/api-reference) | [Billing objects](/libraries/arduino/billing-reference) |
+| ESP-IDF | [Component methods](/libraries/esp-idf/api-reference) | [Terminal payments](/libraries/esp-idf/api-reference#terminal-payments) |
+| Python SDK | [Client methods](/libraries/raspi/api-reference) | [Payment events](/libraries/raspi/events) |
