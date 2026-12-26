@@ -196,7 +196,8 @@
               {
                 "group": "JavaScript",
                 "root": "libraries/javascript",
-                "pages": []
+                "pages": [],
+                "hidden": true
               }
             ]
           }
