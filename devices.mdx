@@ -38,6 +38,17 @@ When you add a device, choose one platform:
 
 **Gateway** and **Sub Devices** routing is available on Arduino and ESP-IDF. Python devices connect directly as Generic devices.
 
+## Pair a sub device
+
+1. Create a **Gateway** and a **Sub Device** in the same workspace and mode. Leave the sub device unassigned.
+2. Open the gateway's device page and find **Pair / Unpair**. **Available sub devices** lists eligible unassigned devices. **Nearby (unverified)** means the gateway reported the ID in the last 90 seconds. You can also assign a device before turning it on.
+3. Choose **Pair**. This sets the local device ID to the child's `DEVICE_ID` from its credentials. For a custom local ID, use **Edit Device** on the child instead.
+4. Check **Gateway connections** for availability. For the [Arduino radio examples](/libraries/arduino) or [ESP-IDF gateway CLI](/libraries/esp-idf/monitoring), use `bound` in the discovery console to check radio authentication.
+
+The gateway signs in with its own credentials. The child download contains only `DEVICE_ID` and `DEVICE_KEY`. Keep the secret on the child. You do not need to add a gateway ID to its firmware.
+
+To change gateways, select **Unpair** and confirm, then pair the child on the new gateway. Unassigned children cannot relay readings or receive commands. Unpairing does not change a physical output that is already on.
+
 ## Entities
 
 Entities represent values or controls on a device. Each entity has a key, name, type, and optional GPIO pin, pin type, value type, unit, range, prefix, suffix, default value, icon, and description.
