@@ -6,7 +6,7 @@ keywords: ["ESP-IDF", "ESP32", "Firmngin"]
 
 ## Gateway relay
 
-Create a gateway in the dashboard, assign each sub device to it and set a unique local device ID. Your firmware handles the local transport. Make gateway calls from the task that runs `device.loop()`.
+Create a gateway in the dashboard, assign each sub device to it and set a Local device ID (leave it blank to use the child's `DEVICE_ID`). Your firmware handles the local transport. Make gateway calls from the task that runs `device.loop()`.
 
 | Method | Use |
 | --- | --- |
@@ -19,6 +19,16 @@ Create a gateway in the dashboard, assign each sub device to it and set a unique
 | `reportChildCommandResult(commandId, result)` | Report `sensor_confirmed`, `failed`, `expired`, or `unconfirmed`. |
 
 After reconnecting, wait for fresh routes. Probe each sub device before marking it online. Confirm a command only after the child applies it. Gateway messages bypass the offline queue.
+
+### ESP-NOW pairing and discovery
+
+The component includes `FirmnginNode.h`, `FirmnginRadioGateway.h`, and `FirmnginDiscoveryCLI.h` in `src/`. `FirmnginRadioGateway` authenticates paired children and relays their readings and commands. `FirmnginDiscoveryCLI` adds the serial discovery menu. The [examples/gateway_discovery](https://github.com/firmngin/firmngin-esp-idf/tree/main/examples/gateway_discovery) example is a pure ESP-IDF ESP-NOW gateway with a UART console at 115200 baud. It uses ESP-NOW only.
+
+Use a second board running the Arduino `EspNowSubDevice` sketch with its own `ChildKeys.h`. Put the gateway's dashboard `keys.h` in `main/` and set the Wi-Fi credentials in `main/main.cpp`. In the dashboard, create a **Gateway** device and an unassigned **Sub Devices** device in the same workspace and mode. Leave **Local device ID** blank so the child uses its `DEVICE_ID`, and add an Analog Input on pin 1 and a Digital Output on pin 4. Choose **Pair** in the gateway's pairing panel, then use `sync` and `bound` in the console. Wait for `authenticated` before testing readings and output 4, then choose **Unpair** to remove the assignment. A sighting alone never authorizes a child.
+
+Typing `help` shows the menu. `1` or `scan` resumes discovery, `2` or `list` lists IDs heard in the last 90 seconds, `3` or `bound` shows synchronized assignments and handshake status, `4` or `sync` requests a route refresh, `5` or `stop` pauses discovery, and `6` or `clear` clears the local list.
+
+The example reports Wi-Fi state through `device.linkUp(online)`. Once connected, it calls `device.linkUp(true)`, `device.begin()`, `device.loop()`, and `radio.loop()` on the main task, and queues ESP-NOW frames and console input for that task. Pairing uses fresh challenges and sequence counters, and frames are authenticated cleartext. The node needs a fresh handshake after reboot and returns to discovery after 75 seconds without a signed keepalive. The gateway stops authorizing when the route is removed or its cloud route snapshot is older than 45 seconds. Unpairing does not undo an applied output.
 
 ## Health telemetry
 

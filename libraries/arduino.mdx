@@ -107,14 +107,25 @@ Calling `fngin.setSyncOnConnect(true)` before `fngin.begin()` applies server val
 
 ## Gateway and sub devices
 
-Use one ESP32 to connect devices that communicate over a local link such as ESP-NOW or RS485.
+Use one ESP32 as an ESP-NOW gateway to connect sub devices that cannot reach Firmngin directly. The gateway keeps the Firmngin connection, while each sub device talks to it over ESP-NOW.
 
-1. Create a **Gateway** in the dashboard.
-2. Create a device of type **Sub Devices**, select the gateway and assign a **Local device ID**.
-3. Use the same ID in the gateway sketch, for example `ChildNode greenhouse(fngin, "greenhouse-1");`.
-4. Forward commands through `greenhouse.onEntity()` and report readings with `greenhouse.pushEntity()`. Confirm a command only after the child applies it.
+- `FirmnginRadioGateway` runs on the gateway, authenticates each bound child, and relays readings and commands.
+- `FirmnginNode` runs on the ESP-NOW node and applies commands locally.
+- `FirmnginDiscoveryCLI` adds the optional serial discovery menu to the gateway.
 
-See [GatewayRelayExample](https://github.com/firmngin/Firmngin-Arduino/tree/main/examples/Connectivity/GatewayRelayExample) for the ESP-NOW implementation.
+To pair a sub device:
+
+1. Create a **Gateway** device and an unassigned **Sub Devices** device in the same workspace and mode.
+2. Leave **Local device ID** blank so the sub device uses its own `DEVICE_ID`. Add entities with the pins your sketch uses, such as Analog Input 1 and Digital Output 4.
+3. Put the gateway's full `keys.h` in the gateway sketch folder and set the Wi-Fi credentials.
+4. Download the sub device's own `keys.h` and rename it to `ChildKeys.h` in the node sketch folder. The node uses only `DEVICE_ID` and `DEVICE_KEY`; it needs no Wi-Fi login or certificates.
+5. Start both boards and choose **Pair** in the gateway's pairing panel. Wait for `Gateway authenticated` on the node, check readings and commands, then choose **Unpair** to remove the assignment. A discovery sighting alone never authorizes a device.
+
+Use [EspNowGateway](https://github.com/firmngin/Firmngin-Arduino/tree/main/examples/Connectivity/EspNowGateway) and [EspNowSubDevice](https://github.com/firmngin/Firmngin-Arduino/tree/main/examples/Connectivity/EspNowSubDevice) for the two boards, and [GatewayDiscovery](https://github.com/firmngin/Firmngin-Arduino/tree/main/examples/Connectivity/GatewayDiscovery) for the gateway with the serial discovery menu.
+
+`GatewayRelayExample` uses `ChildNode` with a simulated child. It is not an ESP-NOW implementation; use it when your gateway sketch already has its own local protocol.
+
+See [Gateway pairing and discovery](/libraries/arduino/gateway) for the pairing flow, discovery menu, API snippets, and limitations. Browse every sketch in [Examples](/libraries/arduino/examples).
 
 ## Source repository
 
@@ -126,6 +137,7 @@ The source library is available at [firmngin/Firmngin-Arduino](https://github.co
 - [Device Billing API reference](/libraries/arduino/billing-reference)
 - [Installation](/libraries/arduino/installation)
 - [Entities and State](/libraries/arduino/entities)
+- [Gateway pairing and discovery](/libraries/arduino/gateway)
 - [Device Billing Flows](/libraries/arduino/device-billing)
 - [OTA, Media, and Location](/libraries/arduino/ota-media-location)
 - [Audio Streams](/libraries/arduino/audio)
