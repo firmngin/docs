@@ -1,0 +1,141 @@
+---
+title: "Gateway pairing and discovery"
+description: "Pair ESP-NOW gateways and sub devices from the dashboard, then verify and troubleshoot the link"
+---
+
+Use an ESP32 as an ESP-NOW gateway to connect sub devices that cannot reach Firmngin directly. Pair each node from the gateway panel in the dashboard. Pairing assigns the node to the gateway and lets it authenticate over the local link.
+
+Start with the Arduino sketches [EspNowGateway](https://github.com/firmngin/Firmngin-Arduino/tree/main/examples/Connectivity/EspNowGateway) and [EspNowSubDevice](https://github.com/firmngin/Firmngin-Arduino/tree/main/examples/Connectivity/EspNowSubDevice). Use [GatewayDiscovery](https://github.com/firmngin/Firmngin-Arduino/tree/main/examples/Connectivity/GatewayDiscovery) for the serial discovery menu, or [examples/gateway_discovery](https://github.com/firmngin/firmngin-esp-idf/tree/main/examples/gateway_discovery) for the pure ESP-IDF gateway. Browse all sketches in [Examples](/libraries/arduino/examples).
+
+## Pair a sub device
+
+1. In the dashboard, create a **Gateway** device.
+2. Create a **Sub Devices** device in the same workspace and mode. Keep it unassigned for now.
+3. Leave **Local device ID** blank so the sub device uses its own `DEVICE_ID`. For the examples, add an **Analog Input** on pin 1 and a **Digital Output** on pin 4.
+4. Put the gateway's full `keys.h` in the gateway sketch folder and set the Wi-Fi credentials in the sketch.
+5. Download the sub device's own `keys.h` and rename it to `ChildKeys.h` in the node sketch folder. The node uses only `DEVICE_ID` and `DEVICE_KEY` from that file.
+6. Start both boards. In the gateway's pairing panel, choose **Pair** for the unassigned sub device and wait for `Gateway authenticated` on the node.
+7. Check the dashboard for 25.0–29.9 °C readings every five seconds, toggle output 4, and verify the LED and `Child ACK received` on the gateway.
+8. Choose **Unpair** to remove the assignment. The old route stops forwarding readings.
+
+## Credentials
+
+The gateway uses its full `keys.h`, including the certificates, and connects to Wi-Fi and Firmngin as usual. The node uses `FirmnginNode(DEVICE_ID, DEVICE_KEY)` from `ChildKeys.h`. It starts the ESP-NOW radio and scans the allowed Wi-Fi channels, but it does not join a Wi-Fi network, log in to Firmngin, or use certificates.
+
+## Pairing and discovery behavior
+
+- Discovery shows IDs heard in the last 90 seconds. A sighting alone never authorizes a child; only an assignment from the dashboard can authorize it.
+- Session authentication uses fresh challenges and sequence counters. Duplicate or out-of-order frames are rejected.
+- The node remembers its last authenticated gateway and route revision in NVS. After a reboot it needs a fresh handshake before forwarding readings or acknowledging commands.
+- The node returns to discovery after 75 seconds without a signed keepalive response.
+- The gateway stops authorizing messages when the route is removed or its cloud route snapshot is older than 45 seconds.
+- Unpairing does not undo an output the child already applied.
+
+## Discovery menu
+
+`GatewayDiscovery` (Arduino) and `examples/gateway_discovery` (ESP-IDF) add a serial menu to the gateway. Open the serial console at 115200 baud with a newline and send a command or its number.
+
+| Command | Effect |
+| --- | --- |
+| `help` | Show the menu. |
+| `1` or `scan` | Resume listening for unassigned devices. |
+| `2` or `list` | List discovery IDs heard in the last 90 seconds. |
+| `3` or `bound` | Show synchronized assignments and handshake status. |
+| `4` or `sync` | Request a route refresh from Firmngin. |
+| `5` or `stop` | Pause discovery while bound children keep working. |
+| `6` or `clear` | Clear only the local sighting list. |
+
+The menu never changes assignments. Use **Pair** and **Unpair** in the gateway panel.
+
+## Node API
+
+`FirmnginNode` from `FirmnginNode.h` runs on the node and uses only its device ID and key. Connect your ESP-NOW sender and received-frame queue to `begin()` and `receive()`.
+
+```cpp
+#include <firmngin.h>
+#include <FirmnginNode.h>
+
+constexpr int ledPin = 4;
+Entity temperature(1), led(ledPin);
+FirmnginNode node(DEVICE_ID, DEVICE_KEY);
+
+bool sendFrame(const char *frame); // Send one frame over ESP-NOW.
+bool readFrame(char *frame);       // Read one queued ESP-NOW frame.
+
+void setup() {
+  pinMode(ledPin, OUTPUT);
+  node.onPaired([]() { Serial.println("Gateway authenticated"); });
+  node.onUnpaired([]() { Serial.println("Gateway lease expired, searching"); });
+  node.onEntity(led, [](EntityCommand &cmd) {
+    digitalWrite(ledPin, cmd.isOn() ? HIGH : LOW);
+    return true;
+  });
+  if (!node.begin(sendFrame, 1500)) abort();
+}
+
+void loop() {
+  node.loop();
+  char frame[fng_radio::capacity];
+  if (readFrame(frame)) node.receive(frame);
+  static uint32_t last = 0;
+  if (node.isPaired() && millis() - last >= 5000) {
+    last = millis();
+    node.pushEntity(temperature, 27.5);
+  }
+}
+```
+
+## Gateway API
+
+`FirmnginRadioGateway` from `FirmnginRadioGateway.h` authenticates paired nodes, forwards their readings, and sends child commands. It needs the gateway's normal `Firmngin` instance and Wi-Fi connection. ESP-NOW must use the channel of the Wi-Fi network the gateway is connected to.
+
+```cpp
+#include <firmngin.h>
+#include <FirmnginRadioGateway.h>
+
+Firmngin fngin(DEVICE_ID, DEVICE_KEY);
+FirmnginRadioGateway radio(fngin);
+
+bool sendFrame(const char *frame); // Send one frame over ESP-NOW.
+bool readFrame(char *frame);       // Read one queued ESP-NOW frame.
+
+void setup() {
+  // Start Wi-Fi and ESP-NOW first.
+  radio.begin(sendFrame);
+  fngin.begin();
+}
+
+void loop() {
+  fngin.loop();
+  radio.loop();
+  char frame[fng_radio::capacity];
+  if (readFrame(frame)) radio.receive(frame);
+}
+```
+
+Add `FirmnginDiscoveryCLI` from `FirmnginDiscoveryCLI.h` when you want the serial menu.
+
+```cpp
+FirmnginRadioGateway radio(fngin);
+FirmnginDiscoveryCLI menu(fngin, radio);
+
+// setup()
+radio.begin(sendFrame);
+menu.begin();
+fngin.begin();
+
+// loop()
+if (readFrame(frame)) menu.receive(frame);
+for (int i = 0; i < 64 && Serial.available(); ++i) menu.input(Serial.read());
+```
+
+`radio.begin()` enables gateway pairing and wires the gateway's child command handler. The discovery menu never prints credentials.
+
+## Limitations
+
+- Frames are authenticated but sent in cleartext. Values are readable on the local link.
+- Node values must be printable ASCII and fit in a single ESP-NOW frame. Pins are numeric in the examples.
+- One command per child can be pending at a time.
+- Use a test LED only. An ACK confirms the sketch applied the GPIO write, not the physical load.
+- Both ends need pairing-enabled firmware, and the backend must support pairing.
+- ESP-NOW pairing identifies the node by its `DEVICE_ID`, so keep the default Local device ID (leave it blank). A custom Local device ID only works with `ChildNode` and your own local transport.

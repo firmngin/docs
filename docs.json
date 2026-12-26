@@ -165,6 +165,7 @@
                 "pages": [
                   "libraries/arduino/installation",
                   "libraries/arduino/entities",
+                  "libraries/arduino/gateway",
                   "libraries/arduino/device-billing",
                   "libraries/arduino/ota-media-location",
                   "libraries/arduino/audio",
