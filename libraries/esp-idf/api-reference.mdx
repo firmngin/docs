@@ -1,0 +1,89 @@
+---
+title: "ESP-IDF API reference"
+description: "Find C++ methods, return types and typed event callbacks for the native Firmngin component."
+keywords: ["ESP-IDF", "ESP32", "Firmngin"]
+---
+
+Include `firmngin.h` from a C++ source file. Keep one long-lived `Firmngin` instance in the task that calls `loop()`. For overloads, see the [public header](https://github.com/firmngin/firmngin-esp-idf/blob/main/src/firmngin.h).
+
+## Connection and identity
+
+| Method | Returns | Purpose |
+| --- | --- | --- |
+| `setIdentity(record)` | `bool` | Supply runtime credentials before startup. Stop if validation fails. |
+| `linkUp(up)` | `void` | Report network availability, including disconnects. |
+| `begin()` | `void` | Start the client after you obtain an IP address. |
+| `loop()` | `void` | Process connection changes, callbacks and pending work. Call repeatedly. |
+| `setDebug(enabled)` | `void` | Toggle diagnostic output. |
+| `requestInit()` | `bool` | Request the device configuration again. |
+| `getReconnectCount()` | `uint32_t` | Read the reconnect counter. |
+| `getDroppedMessageCount()` | `uint32_t` | Read the dropped message counter. |
+
+## Entities and offline queue
+
+| Method | Returns | Purpose |
+| --- | --- | --- |
+| `onEntity(key, handler)` | `void` | Handle a command for one key. |
+| `onEntityRead(key, reader)` | `void` | Supply the current state of an output. |
+| `setSyncOnConnect(enabled)` | `void` | Choose whether to apply server values on reconnect. |
+| `setReportEntityCommands(enabled)` | `void` | Control automatic command reports across the device. |
+| `pushEntity(key, value)` | `bool` | Report an entity value. |
+| `pushEntity(key, value, decimals)` | `bool` | Format a numeric reading with explicit precision. |
+| `pushBatchEntities()` | `BatchState` | Group readings in a batch. |
+| `setQueueEnabled(enabled)` | `void` | Enable or disable offline buffering. |
+| `setMaxQueueEntries(count)` | `void` | Set queue capacity. |
+| `getQueueSize()` | `uint16_t` | Inspect pending entries. |
+| `clearQueue()` | `void` | Discard queued updates. |
+
+## Typed callbacks
+
+Match the event to its payload type when registering `device.on(event, callback)`. The [event definitions](https://github.com/firmngin/firmngin-esp-idf/blob/main/src/fng_event.h) map each typed callback to one event.
+
+| Event | Callback argument |
+| --- | --- |
+| `FngEvent::Entities` | `EntityCommand &` |
+| `FngEvent::DeviceStatus` | `DeviceStates &` |
+| `FngEvent::Init` | `Inits &` |
+| `FngEvent::Verifications` | `Verifications &` |
+| `FngEvent::Payments` | `Payments &` |
+| `FngEvent::Dispenses` | `Dispenses &` |
+| `FngEvent::Usages` | `Usages &` |
+| `FngEvent::ActiveSession` | `ActiveSession &` |
+
+## Terminal payments
+
+| Method | Returns | Purpose |
+| --- | --- | --- |
+| `setAmountTerminalQR(amount)` | `const char *` | Submit a digits-only amount. A null pointer means the request was sent. A string describes a local failure. |
+| `onTerminalQR(callback)` | `void` | Receive the QR status and server-side validation results. |
+| `cancelTerminalQR()` | `bool` | Request cancellation of this device’s open QR. |
+| `onTerminalPaymentFailed(callback)` | `void` | Handle unsuccessful terminal payments. |
+| `endSession()` | `bool` | Request the end of the current session. |
+
+A successful request does not confirm payment. Wait for the payment event before dispensing or starting a paid service.
+
+## Media and location
+
+| Method | Returns | Purpose |
+| --- | --- | --- |
+| `pushLocation()` | `LocationUpdate` | Start a location update with latitude and longitude. |
+| `uploadImage(key, data, len, contentType, ...)` | `bool` | Associate image bytes with an entity. |
+| `openAudioStream(...)` | `bool` | Open the audio stream. |
+| `isAudioStreamConnected()` | `bool` | Check the audio connection. |
+| `startAudioInput(key)` | `bool` | Start recording from a configured microphone. |
+| `stopAudioInput()` | `void` | Finalize the recording. |
+| `closeAudioStream()` | `void` | Close the audio connection. |
+
+## Firmware and OTA
+
+| Method | Returns | Purpose |
+| --- | --- | --- |
+| `setFirmwareInfo(version, board, model)` | `void` | Identify the firmware and target hardware. |
+| `syncFirmwareInfo()` | `bool` | Report firmware information. |
+| `setOTAFirmwarePublicKey(pem, keyId)` | `void` | Configure the verifier for signed firmware. |
+| `setEnableOTA(enabled)` | `void` | Enable or disable OTA handling. |
+| `onOTAStatus(callback)` | `void` | Receive OTA status updates. |
+| `checkOTA()` | `bool` | Check for a firmware update. |
+| `performOTA()` | `bool` | Start the update process. |
+
+Check [flash capacity and credentials](/libraries/esp-idf/installation) before updating firmware. See [gateway and diagnostics](/libraries/esp-idf/monitoring) for relay and telemetry methods.

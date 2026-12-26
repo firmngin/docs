@@ -173,6 +173,15 @@
                 ]
               },
               {
+                "group": "ESP-IDF",
+                "pages": [
+                  "libraries/esp-idf",
+                  "libraries/esp-idf/installation",
+                  "libraries/esp-idf/api-reference",
+                  "libraries/esp-idf/monitoring"
+                ]
+              },
+              {
                 "group": "Python SDK",
                 "root": "libraries/raspi",
                 "pages": [
@@ -180,7 +189,8 @@
                   "libraries/raspi/configuration",
                   "libraries/raspi/entities",
                   "libraries/raspi/events",
-                  "libraries/raspi/examples"
+                  "libraries/raspi/examples",
+                  "libraries/raspi/api-reference"
                 ]
               },
               {

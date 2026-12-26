@@ -29,6 +29,9 @@ Download `keys.json` from the Firmngin dashboard. The SDK accepts the dashboard 
 | --- | --- | --- |
 | `device_id` | `str` | Device identifier (required) |
 | `device_key` | `str` | Authentication key (required) |
+| `decryptor` | `str` | Required hex-encoded device key material that decodes to 16 or 32 bytes |
+| `firmngin_broker_addr` | `str` | Optional broker host override |
+| `firmngin_broker_port` | `int` | Optional broker port from 1 to 65535 |
 | `service_ca_cert` | `str` | Service CA PEM for HTTPS device services (required) |
 | `validation_mode` | `str` | `"ca"`, `"pin"`, or `"both"` (optional) |
 | `ca_cert` | `str \| None` | CA certificate PEM for the connection |
@@ -58,7 +61,8 @@ Download `keys.json` from the Firmngin dashboard. The SDK accepts the dashboard 
 | `queue_drain_batch_size` | `50` | Messages sent per drain pass |
 | `max_local_entity_values` | `256` | Local entity value cache size |
 | `connect_timeout_seconds` | `10.0` | Connection timeout |
-| `keepalive_seconds` | `60` | Connection keepalive |
+| `keepalive_seconds` | `60` in 0.0.2, `10` in newer source | MQTT keepalive interval in seconds |
+| `lwt_retain` | `False` | Retain the last will message. Available in newer source only. |
 | `reconnect_initial_delay_seconds` | `1.0` | First reconnect delay |
 | `reconnect_max_delay_seconds` | `30.0` | Maximum reconnect delay |
 | `reconnect_max_attempts` | `None` | Retry limit; `None` retries forever |
@@ -78,6 +82,7 @@ When enabled, `connect()` prints the startup banner and lifecycle messages, and 
 
 ## See also
 
+- [Python SDK API reference](/libraries/raspi/api-reference)
 - [Installation](/libraries/raspi/installation)
 - [Entities and State](/libraries/raspi/entities)
 - [Events and Callbacks](/libraries/raspi/events)

@@ -13,6 +13,8 @@ Register handlers with `client.on(Event.X, handler)` on `AsyncClient` or `Client
 | `Event.PAYMENT_PENDING` | `Payment` | Payment is pending |
 | `Event.PAYMENT_SUCCESS` | `Payment` | Payment succeeded |
 | `Event.POSTPAID_READY` | `Payment` | Postpaid order ready |
+| `Event.TERMINAL_QR` | `TerminalQR` | Terminal status or rejection, newer source only |
+| `Event.PAYMENT_FAILED` | `TerminalQR` | Terminal failure with an order ID, newer source only |
 | `Event.INIT` | `Init` | Initial device configuration, including business mode |
 | `Event.DISPENSE` | `Dispense` | Vending SKU list to dispense |
 | `Event.MERCHANT_STATUS` | `str` | Merchant status changed |
@@ -60,7 +62,7 @@ def handle_payment(payment: Payment) -> None:
 
 ## Init business mode
 
-Use `Init` helpers to detect service and vending business mode.
+Use `Init` helpers to detect service and vending business mode. Newer source also exposes `init.is_terminal_mode`.
 
 ```python
 from firmngin import Event, Init
@@ -72,6 +74,32 @@ def on_init(init: Init) -> None:
     if init.is_service_mode:
         print("service mode")
 ```
+
+## Terminal QR
+
+These events require [SDK source with terminal support](/libraries/raspi/installation). The 0.0.2 package does not include them.
+
+Register the handler before connecting and request a payment only after the operator enters an amount. Use whole IDR from 1,000 to 99,999,999 as a string, integer, or `Decimal`. The SDK rejects floats, booleans, and fractional amounts.
+
+```python
+from firmngin import Event, TerminalQR
+
+@client.on(Event.TERMINAL_QR)
+def on_qr(event: TerminalQR) -> None:
+    print(event.order_code, event.status)
+    if event.is_pending and event.qr_string:
+        print("QR ready for display")
+```
+
+| Field | Meaning |
+| --- | --- |
+| `order_id`, `order_code` | Match the transaction before changing or clearing its display. |
+| `amount` | Whole IDR as text. |
+| `qr_string` | Raw QRIS content for your QR encoder. Status updates can omit this field. |
+| `expires_at` | Expiry supplied by the server. |
+| `status` | `pending`, `paid`, `expired`, `canceled`, `idle`, or an error code. |
+
+Use `event.has_error` to detect a rejection even without an order ID. The SDK also sends `Event.PAYMENT_FAILED` when the update has an order ID and reports expiry, cancellation, or an error. Avoid processing the same failure twice.
 
 ## Vending dispense
 
@@ -150,5 +178,6 @@ async def handle_error(error: Exception) -> None:
 
 ## See also
 
+- [Python SDK API reference](/libraries/raspi/api-reference)
 - [Entities and State](/libraries/raspi/entities)
 - [Examples](/libraries/raspi/examples)

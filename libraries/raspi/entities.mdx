@@ -3,6 +3,8 @@ title: "Entities and State"
 description: "Send device state and receive entity commands from Python"
 ---
 
+These snippets use `AsyncClient` inside an async function. See the [quickstart](/libraries/raspi#quickstart) for connection setup.
+
 ## Entity patterns
 
 ```python
@@ -55,6 +57,10 @@ async def handle_relay(command: EntityCommand) -> None:
     print("relay:", command.value)
 ```
 
+Printing a command leaves the dashboard waiting for confirmation. Apply the command to your hardware and call `await client.push_entity(relay, actual_value)` with the measured result. If the device clamps a value or fails to switch, report the actual state.
+
+On [newer SDK source](/libraries/raspi/installation), `@client.on_entity(relay, report=True)` echoes the command value when the handler returns. Use this only when the applied state matches the command. `await client.report_all()` publishes all cached values in a batch. Neither feature is available in 0.0.2.
+
 ## Location
 
 ```python
@@ -82,5 +88,6 @@ await client.upload_image(camera, "snapshot.jpg")
 
 ## See also
 
+- [Python SDK API reference](/libraries/raspi/api-reference)
 - [Events and Callbacks](/libraries/raspi/events)
 - [Examples](/libraries/raspi/examples)

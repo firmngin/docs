@@ -74,7 +74,10 @@ from firmngin import Dispense, Event, Init
 
 @client.on(Event.INIT)
 def on_init(init: Init) -> None:
-    print("vending" if init.is_vending_mode else "service")
+    if init.is_vending_mode:
+        print("vending")
+    elif init.is_service_mode:
+        print("service")
 
 @client.on(Event.DISPENSE)
 def on_dispense(dispense: Dispense) -> None:
@@ -93,6 +96,18 @@ def on_pending(raw_json: str) -> None:
     data = json.loads(raw_json)
 ```
 
+## Terminal QR
+
+This example requires a terminal device and [source with terminal support](/libraries/raspi/installation). Register a [terminal event handler](/libraries/raspi/events#terminal-qr) before connecting. Call this function after the operator confirms the amount.
+
+```python
+async def submit_amount(client, amount: str) -> None:
+    request_id = await client.request_terminal_qr(amount)
+    print("Submitted request:", request_id)
+```
+
+The method returns a request ID. Render the QR from the subsequent event. To replace an open payment, call `await client.cancel_terminal_qr()` and wait for confirmation before submitting another amount.
+
 ## Kiosk checkout
 
 Requires `pip install firmngin[http]` and a device with business mode **Vending** and **Kiosk mode** enabled.
@@ -108,6 +123,7 @@ if bootstrap.is_kiosk:
 
 ## See also
 
+- [Python SDK API reference](/libraries/raspi/api-reference)
 - [Overview](/libraries/raspi)
 - [Installation](/libraries/raspi/installation)
 - [Entities and State](/libraries/raspi/entities)

@@ -9,7 +9,9 @@ description: "Install the Firmngin Python SDK and prepare device credentials"
 pip install firmngin
 ```
 
-From Git:
+To use features added after the 0.0.2 package, check that your [source revision](https://github.com/firmngin/firmngin-sdk-python) includes the methods you need. Terminal QR and automatic command reporting require a revision that includes those features.
+
+From Git in a fresh virtual environment:
 
 ```bash
 pip install git+https://github.com/firmngin/firmngin-sdk-python.git
@@ -18,13 +20,15 @@ pip install git+https://github.com/firmngin/firmngin-sdk-python.git
 ### Optional: image upload and kiosk checkout
 
 ```bash
-pip install firmngin[http]
+pip install "firmngin[http]"
 ```
 
 ## Dependencies
 
 | Package | Required | Purpose |
 | --- | --- | --- |
+| `aiomqtt` | Yes | MQTT connection and messaging |
+| `cryptography` | Yes | Device payload encryption |
 | `httpx` | No (`[http]` extra) | Image upload and kiosk checkout |
 
 ## Device credentials
@@ -46,6 +50,7 @@ Do not commit real device keys to version control.
 
 ## See also
 
+- [Python SDK API reference](/libraries/raspi/api-reference)
 - [Overview](/libraries/raspi)
 - [Configuration](/libraries/raspi/configuration)
 - [Examples](/libraries/raspi/examples)

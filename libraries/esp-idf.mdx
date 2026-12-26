@@ -1,0 +1,58 @@
+---
+title: "ESP-IDF"
+description: "Connect an ESP32 to Firmngin with native ESP-IDF and test a simulated relay over Wi-Fi."
+keywords: ["ESP-IDF", "ESP32", "Firmngin"]
+---
+
+The [Firmngin ESP-IDF component](https://github.com/firmngin/firmngin-esp-idf) uses ESP-IDF 5.1 through 5.x. Your application manages the network. The component handles the secure MQTT connection, entity updates and device commands.
+
+## Try the basic example
+
+1. Open [examples/basic](https://github.com/firmngin/firmngin-esp-idf/tree/main/examples/basic) in the repository. Keep the repository layout intact so CMake can find the component.
+2. In **Devices → Device Registry**, select the device and open **Secrets → Keys (keys.h) → Download File**. Place the file in `examples/basic/main/`. Keep it out of version control. A factory-provisioned board can use its stored identity instead.
+3. In `main/main.cpp`, replace `YOUR_WIFI_SSID` and `YOUR_WIFI_PASSWORD`. Configure a switch with key `2` and a numeric entity with key `temperature` in the dashboard.
+4. From the repository root, use an ESP-IDF environment configured for your board. These commands target an ESP32 with 4 MB of flash.
+
+```sh
+cd examples/basic
+idf.py set-target esp32
+idf.py build flash monitor
+```
+
+Toggle the dashboard switch. The monitor should show `Simulated relay 2 is ON` or `Simulated relay 2 is OFF`. No GPIO changes. The example also sends a sample temperature of 25 about every ten seconds.
+
+## How the device loop works
+
+This excerpt from [device_app.cpp](https://github.com/firmngin/firmngin-esp-idf/blob/main/examples/basic/components/device_app/device_app.cpp) runs after Wi-Fi starts. The Wi-Fi event handler updates an atomic flag named `connected`. Only the application task calls the component.
+
+```cpp
+// Simulated digital output 2. No physical GPIO is driven.
+static bool relayOn = false;
+ON_ENTITY(Entity("2"), [](EntityCommand &cmd) {
+    relayOn = cmd.value() == "1";
+    printf("Simulated relay 2 is %s\n", relayOn ? "ON" : "OFF");
+});
+device.onEntityRead("2", []() { return relayOn; });
+// Set true to apply the dashboard INIT on each MQTT connection.
+device.setSyncOnConnect(false);
+while (!connected) vTaskDelay(pdMS_TO_TICKS(200));
+device.linkUp(true);
+device.begin(); // Readers are registered before the first connection.
+int counter = 0;
+while (true)
+{
+    // Only loop's task touches Firmngin. The WiFi task shares one atomic flag.
+    device.linkUp(connected.load());
+    device.loop();
+    vTaskDelay(pdMS_TO_TICKS(10));
+    if (++counter % 1000 == 0) device.pushEntity("temperature", 25.0);
+}
+```
+
+The read callback returns the actual relay state. With `setSyncOnConnect(false)`, reconnecting reports that state. Setting it to `true` applies dashboard values on each connection and can turn a physical relay on.
+
+## Next steps
+
+- [Install the component in your project](/libraries/esp-idf/installation)
+- [Look up methods and event payloads](/libraries/esp-idf/api-reference)
+- [Configure gateway relay, health reports and cloud logs](/libraries/esp-idf/monitoring)

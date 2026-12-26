@@ -1,0 +1,67 @@
+---
+title: "Python SDK API reference"
+sidebarTitle: "API reference"
+description: "Check which methods support Client and AsyncClient, when to await them, and what they return."
+keywords: ["Python", "Raspberry Pi", "AsyncClient", "TerminalQR"]
+---
+
+Create either client with `ClientConfig.from_file("keys.json")`. See the [quickstart](/libraries/raspi#quickstart) for complete scripts.
+
+This reference covers the SDK source. The 0.0.2 release lacks `report=True`, `report_all()`, `request_terminal_qr()`, and `cancel_terminal_qr()`. See [installation options](/libraries/raspi/installation).
+
+## Connection and handlers
+
+For `Client`, call methods directly. For `AsyncClient`, use `await` only where indicated. Register handlers before connecting so they receive the initial configuration.
+
+| Method | Await on AsyncClient | Result |
+| --- | --- | --- |
+| `connect()` | Yes | Connects and requests initialization. |
+| `request_init()` | Yes | Requests a fresh configuration through `Event.INIT`. |
+| `run()` | Yes | Processes device traffic until stopped. |
+| `stop()` | No | Signals the run loop to stop. |
+| `disconnect()` | Yes | Disconnects the client. |
+| `set_debug(enabled=True)` | No | Toggles diagnostic output. |
+| `on(event, callback=None)` | No | Registers an [event handler](/libraries/raspi/events) directly or as a decorator. |
+| `on_entity(entity, callback=None, *, report=False)` | No | Registers a per-key handler. Enable reporting only when the command matches the applied value. |
+| `off(event, callback)` | No | Removes one event handler. |
+| `off_entity(entity, callback)` | No | Removes one entity handler. |
+| `clear_handlers(event=None)` | No | Removes handlers for one event or all handlers when omitted. |
+
+The synchronous `Client` exposes its underlying `AsyncClient` through `async_client`. Use `with Client(config)` to call `close()` and release the background thread on exit. The `async with AsyncClient(config)` context disconnects on exit.
+
+## Publishing and checkout
+
+Use `await` for all methods in this table on `AsyncClient`. Both clients accept an `Entity`, a string key, or an integer key for the entity argument.
+
+| Method | Returns | Use |
+| --- | --- | --- |
+| `push_entity(entity, value)` | `None` | Report one reading. |
+| `update_entities(entities)` | `None` | Publish a dictionary of keys and values together. |
+| `upload_image(entity, image, *, content_type=None, filename=None)` | `str` | Upload a file path or image bytes. |
+| `request_terminal_qr(amount, *, request_id=None)` | `str` | Return the request ID. The QR arrives via [terminal events](/libraries/raspi/events#terminal-qr). |
+| `cancel_terminal_qr()` | `None` | Request cancellation of the open QR. |
+| `kiosk_bootstrap()` | `KioskBootstrap` | Fetch checkout configuration. |
+| `kiosk_menu()` | `KioskMenu` | Fetch the menu. |
+| `kiosk_create_order(*, items, customer=None, client_order_key=None)` | `KioskOrder` | Create an order from a list of item dictionaries. |
+| `kiosk_order_status(order_id)` | `KioskOrderStatus` | Look up the order. |
+| `kiosk_cancel_order(order_id)` | `dict` | Request cancellation and return the response. |
+
+Install [the HTTP extra](/libraries/raspi/installation) for image uploads and kiosk calls.
+
+## AsyncClient only
+
+These methods are available directly on `AsyncClient`. Builder creation is synchronous. Await the builder's `send()` method.
+
+| Call | Returns | Use |
+| --- | --- | --- |
+| `entity(key)` | `EntityValue` | Read the cached value. |
+| `push_batch_entities()` | `BatchState` | Build a batch with `add(entity, value)`. |
+| `await report_all()` | `None` | Publish all cached values together. An empty cache sends nothing. |
+| `push_location()` | `LocationUpdate` | Build a [location update](/libraries/raspi/entities#location). |
+| `await push_location_values(*, lat, lon, accuracy=None, alt=None, speed=None)` | `None` | Send coordinates and optional measurements. |
+| `await end_session()` | `bool` | Returns false outside active service or within three seconds of the last end request. |
+| `set_firmware_info(version, target_board="PYTHON", target_model="")` | `None` | Set local firmware metadata. |
+| `get_firmware_version()` | `str` | Read the version. |
+| `get_firmware_target_board()` | `str` | Read the target board. |
+| `get_firmware_target_model()` | `str` | Read the target model. |
+| `await sync_firmware_info()` | `bool` | Returns false while disconnected. Skips publication if the version already synced. |

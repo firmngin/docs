@@ -1,0 +1,58 @@
+---
+title: "Gateway and diagnostics"
+description: "Relay sub-device data, schedule ESP32 health reports and monitor cloud log delivery."
+keywords: ["ESP-IDF", "ESP32", "Firmngin"]
+---
+
+## Gateway relay
+
+Create a gateway in the dashboard, assign each sub device to it and set a unique local device ID. Your firmware handles the local transport. Make gateway calls from the task that runs `device.loop()`.
+
+| Method | Use |
+| --- | --- |
+| `enableGateway(bool)` | Turn the relay on or off before `begin()`. |
+| `syncGatewayRoutes()` | Request a fresh route snapshot. |
+| `onGatewayRoutes(callback)` | Receive the current route assignments. |
+| `onChildCommand(callback)` | Receive commands for a child device. |
+| `publishChild(localId, entitiesJson, sensorAt)` | Send a child entity map. |
+| `reportChildStatus(localId, online)` | Report whether a child is reachable. |
+| `reportChildCommandResult(commandId, result)` | Report `sensor_confirmed`, `failed`, `expired`, or `unconfirmed`. |
+
+After reconnecting, wait for fresh routes. Probe each sub device before marking it online. Confirm a command only after the child applies it. Gateway messages bypass the offline queue.
+
+## Health telemetry
+
+Health reporting starts disabled. Call `setHealthTelemetry(true)` for the five-minute default or supply an interval in milliseconds.
+
+```cpp
+if (!device.setHealthTelemetry(true, 60000)) {
+    printf("Invalid health reporting interval\n");
+}
+```
+
+Reports include CPU load, heap and PSRAM, storage and reset diagnostics. The component accepts intervals from 1,000 to 86,400,000 ms. An invalid interval leaves the current configuration unchanged.
+
+| Method | Purpose |
+| --- | --- |
+| `getHealthConfig()` | Read the current reporting configuration. |
+| `setHealthStorageSource(source)` | Provide storage information for a custom mount. |
+| `setHealthTelemetry(false)` | Stop scheduled reports. |
+
+## Cloud logs
+
+After `begin()`, the component mirrors log output to the local console and buffers lines for MQTT delivery from `loop()`. Calls before `begin()` have no effect. Avoid printing credentials or private keys.
+
+```cpp
+device.println("sensor ready");
+device.printf("pending updates=%u\n", static_cast<unsigned>(device.getQueueSize()));
+```
+
+| Method | Purpose |
+| --- | --- |
+| `print(value)` | Append to the current line. |
+| `println(value)` | Complete a line. |
+| `printf(format, ...)` | Write formatted output. Include a newline to complete the line. |
+| `cloudLogDropped()` | Check for dropped lines when the buffer fills. |
+| `cloudLogResetDropped()` | Reset the dropped-line counter. |
+
+See the [ESP-IDF API reference](/libraries/esp-idf/api-reference) for device message counters and the offline queue.

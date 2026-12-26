@@ -1,0 +1,90 @@
+---
+title: "Install the ESP-IDF component"
+description: "Configure CMake, provide a device identity and check your ESP32 flash layout."
+keywords: ["ESP-IDF", "ESP32", "Firmngin"]
+---
+
+Use ESP-IDF 5.1 or later in the 5.x series. The [component manifest](https://github.com/firmngin/firmngin-esp-idf/blob/main/firmngin/idf_component.yml) requires ESP-IDF below 6.0 and pins `espressif/esp_websocket_client` to 1.4.0 and `joltwallet/littlefs` to 1.10.2.
+
+## Add the component
+
+Clone [firmngin/firmngin-esp-idf](https://github.com/firmngin/firmngin-esp-idf) beside your project. Keep the `src/` directory alongside the `firmngin/` wrapper. In the project’s top-level `CMakeLists.txt`, add the component path before project discovery.
+
+```cmake
+cmake_minimum_required(VERSION 3.16)
+list(APPEND EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/../firmngin-esp-idf/firmngin")
+include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+project(my_device)
+```
+
+In the component that implements your network and device loop, declare its dependencies. The [basic example](/libraries/esp-idf) uses this registration in `components/device_app/CMakeLists.txt`.
+
+```cmake
+idf_component_register(SRCS "device_app.cpp"
+                       INCLUDE_DIRS "include"
+                       REQUIRES firmngin esp_wifi esp_netif esp_event)
+```
+
+## Provide credentials
+
+The example’s `main` component requires `device_app` and `nvs_flash`. Keep the dashboard-issued `keys.h` beside `main.cpp`. The application passes the credentials to the library before connecting. Without a runtime identity, the device needs a provisioned flash identity.
+
+The following is the example’s `main/main.cpp`. The `run_device()` helper belongs to the example and handles network startup.
+
+```cpp
+// Pure ESP-IDF startup. An app-local keys.h is passed through the runtime API;
+// it never needs to be on the library component's private include path.
+#include <stdint.h>
+#include <stdio.h>
+#include <nvs_flash.h>
+
+// Arduino-generated keys use PROGMEM; const data already lives in ESP flash.
+#ifndef PROGMEM
+#define PROGMEM
+#endif
+#if __has_include("keys.h")
+#include "keys.h"
+#endif
+#include "device_app.h"
+
+extern "C" void app_main(void)
+{
+    // Never erase persistent credentials/rollback state to hide an init failure.
+    // Recovery or factory reset is an explicit operator action.
+    ESP_ERROR_CHECK(nvs_flash_init());
+    static Firmngin device(nullptr, nullptr); // Without runtime keys, load a provisioned flash identity.
+#if defined(USE_CA_CERT)
+    FirmnginIdentityRecord identity;
+    identity.deviceId = DEVICE_ID;
+    identity.deviceKey = DEVICE_KEY;
+    identity.tlsMode = "ca";
+    identity.caCert = CA_CERT;
+    identity.clientCert = CLIENT_CERT;
+    identity.privateKey = PRIVATE_KEY;
+#if defined(HAS_SERVICE_CA_CERT)
+    identity.serviceCaCert = SERVICE_CA_CERT;
+#else
+    identity.serviceCaCert = CA_CERT; // Only suitable when the API shares the broker's CA.
+#endif
+    identity.brokerAddr = FIRMNGIN_SERVER_ADDR;
+    identity.brokerPort = FIRMNGIN_SERVER_PORT;
+    identity.apiBaseUrl = FIRMNGIN_API_BASE_URL;
+    identity.otaBaseUrl = FIRMNGIN_OTA_BASE_URL;
+    if (!device.setIdentity(identity))
+    {
+        printf("Invalid runtime identity; check CA-mode keys.h\n");
+        return;
+    }
+#endif
+#if defined(FIRMNGIN_HAS_OTA_FIRMWARE_PUBLIC_KEY)
+    device.setOTAFirmwarePublicKey(OTA_FIRMWARE_PUBLIC_KEY);
+#endif
+    run_device(device, "YOUR_WIFI_SSID", "YOUR_WIFI_PASSWORD");
+}
+```
+
+Use the service CA supplied for the API and OTA endpoints. The broker CA fallback works only when the endpoints share the same CA. Keep the OTA verifier key and key ID aligned with your signing configuration.
+
+## Check flash capacity
+
+The [example partition table](https://github.com/firmngin/firmngin-esp-idf/blob/main/examples/basic/partitions.csv) allocates two 1.5 MiB app slots on a 4 MB board. Check that the firmware fits in each slot before using OTA. The example enables bootloader rollback in `sdkconfig.defaults`. Preserve NVS during recovery to avoid losing credentials and rollback state.

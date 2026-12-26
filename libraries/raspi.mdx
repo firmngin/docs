@@ -43,9 +43,13 @@ OTA firmware updates are not available in the Python SDK.
 
 | Package | Required | Purpose |
 | --- | --- | --- |
+| `aiomqtt` | Yes | MQTT messaging |
+| `cryptography` | Yes | Device payload encryption |
 | `httpx` | No (`[http]` extra) | Image upload and kiosk checkout |
 
 ## Quickstart
+
+[Install the SDK](/libraries/raspi/installation) and run the script from the folder containing `keys.json`. Use the `relay` entity key in the dashboard or replace it with your own.
 
 **Async** for asyncio-based apps:
 
@@ -66,13 +70,21 @@ asyncio.run(main())
 **Sync** for scripts without asyncio:
 
 ```python
-from firmngin import Client, ClientConfig, Entity
+from firmngin import Client, ClientConfig, Entity, EntityCommand
+
+relay = Entity("relay")
 
 with Client(ClientConfig.from_file("keys.json")) as client:
+    @client.on_entity(relay)
+    def show_command(command: EntityCommand) -> None:
+        print("Received relay command:", command.value)
+
     client.connect()
-    client.push_entity(Entity("relay"), "on")
+    client.push_entity(relay, "on")
     client.run()
 ```
+
+Both scripts publish a simulated value. The sync example also prints commands sent from the dashboard. For physical outputs, [report the applied state](/libraries/raspi/entities#entity-commands).
 
 Publish the current entity state once after connect, then only when the value changes. The platform keeps the last entity state, so a fixed timer adds traffic without adding information.
 
@@ -87,6 +99,7 @@ client.connect()
 
 ## See also
 
+- [Python SDK API reference](/libraries/raspi/api-reference)
 - [Installation](/libraries/raspi/installation)
 - [Configuration](/libraries/raspi/configuration)
 - [Entities and State](/libraries/raspi/entities)
