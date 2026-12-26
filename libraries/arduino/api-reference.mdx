@@ -1,0 +1,201 @@
+---
+title: "Arduino API reference"
+description: "Look up ESP32 methods, events, error codes, entity callbacks, macros, and build flags."
+keywords: ["Arduino", "ESP32", "Firmngin"]
+---
+
+For payment and session objects, see the [Device Billing API reference](/libraries/arduino/billing-reference).
+
+## Core Methods
+
+| Function | Description | Return Type | Possible Values |
+| --- | --- | --- | --- |
+| `begin()` | Initialize library, sync time, setup mTLS, and connect to server | `void` | N/A |
+| `loop()` | Maintain connection and process incoming messages | `void` | N/A |
+| `setDebug(bool)` | Enable/disable debug output to Serial | `void` | `true`, `false` |
+| `setTimezone(int)` | Override timezone offset from GMT (default: `FIRMNGIN_TIMEZONE` from keys.h, else 7) | `void` | `-12` to `12` |
+| `setDaylightOffsetSec(int)` | Set daylight saving offset in seconds | `void` | Any integer |
+| `setNtpServer(const char*)` | Set NTP server address | `void` | e.g. `"pool.ntp.org"` |
+| `mqttClientBegin(...)` | Open a second broker on the built-in ESP-MQTT client | `bool` | host, credentials, message handler |
+| `getDroppedMessageCount()` | Get total dropped messages (queue full, allocation errors) | `uint32_t` | Counter since boot |
+| `getReconnectCount()` | Get total reconnection attempts | `uint32_t` | Counter since boot |
+| `resetMessageStats()` | Reset dropped message and reconnect counters | `void` | N/A |
+| `isPlatformSupported()` | Check if current board is supported | `bool` | `true` on ESP32, `false` otherwise |
+| `on(event, callback)` | Register a raw callback for any state | `void` | See [events](#available-states) |
+| `on(FngEvent::Verifications, callback)` | Register typed callback for verification steps | `void` | `Verifications &` |
+| `on(FngEvent::Payments, callback)` | Register typed callback for payment events | `void` | `Payments &` |
+| `on(FngEvent::Dispenses, callback)` | Register typed callback for vending dispense SKUs | `void` | `Dispenses &` |
+| `on(FngEvent::Usages, callback)` | Register typed callback for usage limits | `void` | `Usages &` |
+| `on(FngEvent::DeviceStatus, callback)` | Register typed callback for device status | `void` | `DeviceStates &` |
+| `on(FngEvent::Init, callback)` | Register typed callback for initial configuration | `void` | `Inits &` |
+| `on(FngEvent::ActiveSession, callback)` | Register active session callback | `void` | `ActiveSession &` |
+| `on(FngEvent::Entities, callback)` | Register typed callback for entity commands | `void` | `EntityCommand &` |
+| `onEntity(key, callback)` | Register callback for a specific entity key (string or object) | `void` | `EntityCommand &` |
+| `onEntityRead(keyOrEntity, callback)` | Register a state reader. Reports the real reading after each command and, on connect, in one batch | `void` | No arguments, returns bool/number/string |
+| `setSyncOnConnect(enabled)` | `true`: apply INIT through output handlers, then report. `false` (default): keep local state, batch-report it | `void` | `bool` |
+| `setReportEntityCommands(enabled)` | Automatically report after handled commands (default on) | `void` | `bool` |
+| `setAudioInterface(entity, chip).pins(...)` / `setAudioInterface(key, chip)` | Bind an audio_output entity to I2S (MAX98357A / PCM5102 / I2S_TX); every speaker must be bound to an entity | `FirmnginI2s &` | multi-speaker; key = entity_key on clips |
+| `setAudioInput(entity, INMP441).pins(...).channel(...)` | Bind an audio_input entity to an INMP441 source | `FirmnginI2s &` | left/right slot follows the module L/R pin |
+| `startAudioInput(entity)` / `stopAudioInput()` / `isAudioInputRecording()` | Start, finalize, and inspect a push-to-talk capture over the persistent WSS | `bool` / `void` / `bool` | one capture at a time, max 30 seconds |
+| `openAudioStream(onChunk, onEvent)` | Open this device's PCM stream with default audio config; deliver I2S-ready stereo frames | `bool` | `false` = not opened; an error event says why |
+| `openAudioStream(config, onChunk, onEvent)` | Open with optional URL/token/buffer/backpressure/WebSocket overrides in `FirmnginAudioConfig` | `bool` | `false` = not opened; an error event says why |
+| `openAudioStream(url, token, onChunk, onEvent)` | Compatibility overload for an explicit endpoint/token | `bool` | `false` = not opened; an error event says why |
+| `enableAudioStream(onEvent)` | Re-arm the automatic stream after `closeAudioStream()`; optional event callback | `void` | N/A |
+| `closeAudioStream()` / `isAudioStreamConnected()` | Stop and release the audio stream / report socket state | `void` / `bool` | N/A |
+| `pushEntity(key, value)` | Send a single entity state update (key: string/Entity. value: text, bool or any number) | `bool` | `true` = sent, `false` = fail |
+| `pushEntity(entity, value)` | Send entity state using Entity object as key | `bool` | `true` = sent, `false` = fail |
+| `pushEntity(key, value, decimals)` | Send numeric value with decimal precision | `bool` | `true` = sent, `false` = fail |
+| `updateEntities(json)` | Send multiple entity states as JSON array | `bool` | `true` = sent, `false` = fail |
+| `pushBatchEntities()` | Start batch state builder (chain `.add()`, optional `.send()` returns `bool`) | `BatchState` | Builder object |
+| `entity(key)` | Read latest local entity value cached by the library | `EntityValue` | `toString/toFloat/toInt/isOn` |
+| `requestInit()` | Request initial configuration | `bool` | `true` = sent, `false` = fail |
+| `pushLocation()` | Start location update builder (chain `.lat().lon()`) | `LocationUpdate` | Builder object |
+| `uploadImage(key, data, len, contentType, onSuccess, onError)` | Upload image via multipart POST | `bool` | `true` = sent, `false` = fail |
+| `setFirmwareInfo(version, board, model)` | Set firmware metadata for OTA | `void` | N/A |
+| `setFirmwareInfo(version)` | Set firmware version only | `void` | N/A |
+| `getFirmwareVersion()` | Get current firmware version | `const char*` | Version string |
+| `getFirmwareTargetBoard()` | Get target board identifier | `const char*` | Board string |
+| `getFirmwareTargetModel()` | Get target model string | `const char*` | Model string |
+| `syncFirmwareInfo()` | Push firmware info to server | `bool` | `true` = sent, `false` = fail |
+| `setEnableOTA(bool)` | Enable or disable OTA (enabled by default) | `void` | `true`, `false` |
+| `enableOTA(bool)` | Alias for setEnableOTA | `void` | `true`, `false` |
+| `checkOTA()` | Check server for available firmware update | `bool` | `true` = update available |
+| `performOTA(manifestUrl)` | Start OTA firmware download and install | `bool` | `true` = started successfully |
+| `onOTAStatus(callback)` | Register OTA status callback | `void` | `(const char *status, const char *message)` |
+
+## Available states
+
+| Event | Description |
+| --- | --- |
+| `FngEvent::Payment` | Payment successfully settled |
+| `FngEvent::DeviceStatus` | Device state changed |
+| `FngEvent::PendingPayment` | Invoice created, waiting for payment |
+| `FngEvent::PostpaidReady` | Postpaid order is ready and active on the device |
+| `FngEvent::MetadataOnPending` | Custom metadata for pending payments (raw JSON) |
+| `FngEvent::MetadataPostpaidReady` | Optional custom metadata paired with postpaid ready |
+| `FngEvent::MetadataOnActiveService` | Custom metadata sent when the service becomes active |
+| `FngEvent::MetadataOnExpired` | Custom metadata for expired payments (raw JSON) |
+| `FngEvent::MetadataOnSuccess` | Custom metadata for successful payments (raw JSON) |
+| `FngEvent::Init` | Initial configuration after connection |
+| `FngEvent::DisplayPin` | Display PIN on screen for guest verification |
+| `FngEvent::VerificationResult` | PIN or precondition check result |
+| `FngEvent::Verifications` | Typed callback: handles PIN display and verification result |
+| `FngEvent::Payments` | Typed callback: handles pending and success payments |
+| `FngEvent::Entities` | Received commands to specific entities (e.g. gpio_1) |
+
+## Error codes
+
+| Code | Constant | Description | Action Required |
+| --- | --- | --- | --- |
+| `1001` | `FNG_ERR_QUEUE_FULL` | Message queue full, data dropped | Increase queue size or reduce send rate |
+| `1002` | `FNG_ERR_CONN_REFUSED` | Broker refused connection | Check credentials in keys.h |
+| `1003` | `FNG_ERR_CONN_TIMEOUT` | Connection timeout | Check network/firewall |
+| `1004` | `FNG_ERR_TLS_HANDSHAKE` | TLS handshake failed | Verify CA certificate |
+| `1005` | `FNG_ERR_TLS_CERT_VERIFY` | TLS certificate verification failed | Check certificate expiry & hostname |
+| `1006` | `FNG_ERR_TCP_CONNECT` | TCP connection failed | Network issue or broker down |
+| `1007` | `FNG_ERR_DNS_LOOKUP` | DNS lookup failed | Check DNS server or broker hostname |
+| `1008` | `FNG_ERR_MESSAGE_TOO_LARGE`| Message exceeds 4KB limit | Split large messages or reduce size |
+| `1009` | `FNG_ERR_BUFFER_OVERFLOW` | Memory allocation failed | Free memory or reduce buffer usage |
+| `1010` | `FNG_ERR_MUTEX_TIMEOUT` | Mutex lock timeout (deadlock risk) | Report to maintainer |
+| `1999` | `FNG_ERR_UNKNOWN` | Unknown error | Enable debug mode for details |
+
+## Reconnect behavior
+
+Call `setSyncOnConnect()` before `begin()`. Applying server values can turn a relay on.
+
+| Setting | What happens when the device connects |
+| --- | --- |
+| `false` (default) | Keep local outputs and report their current readings to the dashboard. After a power cut, the sketch sets the boot levels. |
+| `true` | Apply the server's INIT values through registered output handlers, then report the resulting readings. This can turn a relay on. |
+
+## EntityCommand Object
+
+| Function | Description | Return Type | Possible Values |
+| --- | --- | --- | --- |
+| `isValid()` | Check if payload was parsed successfully | `bool` | `true`, `false` |
+| `key()` | Entity key (e.g. gpio_1, relay_2) | `FngText` | e.g. `"gpio_1"` |
+| `value()` | Raw command value | `FngText` | e.g. `"1"`, `"ON"`, `"255"` |
+| `metadata()` | Raw payload string | `FngText` | Full payload string |
+| `isOn()` | Value is `1`, `true` or `on` | `bool` | `true`, `false` |
+| `toInt()` | Value as a whole number | `int` | e.g. `255` |
+| `toFloat()` | Value as a decimal number | `float` | e.g. `27.5` |
+
+## Entity Class
+
+| Function | Description | Return Type | Example |
+| --- | --- | --- | --- |
+| `Entity(key)` | Constructor with key | N/A | `Entity("temperature")` |
+| `key()` | Get entity key | `FngText` | e.g. `"gpio_1"` |
+| `gpio()` | Get GPIO pin (optional) | `int` | e.g. `2` |
+| `hasGpio()` | Check if GPIO is set | `bool` | `true`, `false` |
+
+## LocationUpdate Object
+
+| Function | Description | Return Type | Possible Values |
+| --- | --- | --- | --- |
+| `lat(double)` | Set latitude (required, -90 to 90) | `LocationUpdate &` | `this` (chaining) |
+| `lon(double)` | Set longitude (required, -180 to 180) | `LocationUpdate &` | `this` (chaining) |
+| `accuracy(float)` | Set accuracy in meters (optional, >= 0) | `LocationUpdate &` | `this` (chaining) |
+| `alt(float)` | Set altitude in meters (optional) | `LocationUpdate &` | `this` (chaining) |
+| `speed(float)` | Set speed (optional, >= 0) | `LocationUpdate &` | `this` (chaining) |
+
+## Macros
+
+| Macro | Kind | Payload | Style | Example |
+| --- | --- | --- | --- | --- |
+| `ON_ENTITY(entityObject, callback)` | Entity callback | `EntityCommand &` | Inline lambda | `ON_ENTITY(relay1, [](EntityCommand &cmd){ ... });` |
+| `ON_ENTITY_READ(entity, callback)` | State reader | No arguments | Inline lambda | `ON_ENTITY_READ(relay1, []() { return digitalRead(2) == HIGH; });` |
+| `ON_ENTITY_S(key, callback)` | Entity callback | `EntityCommand &` | Inline lambda | `ON_ENTITY_S("led_1", [](EntityCommand &cmd){ ... });` |
+| `ON_AUDIO(entityObject, callback)` | Audio input/output entity | `FirmnginAudioEvent, const char *` | Inline lambda | `ON_AUDIO(speaker, [](FirmnginAudioEvent e, const char *k){ ... });` |
+| `fngin.onEntity(key, callback)` | Entity callback | `EntityCommand &` | Runtime registration | `fngin.onEntity("status", [](EntityCommand &cmd){ ... });` |
+| `ON_ENTITIES(cmd)` | Global entity callback | `EntityCommand &` | Macro body | `ON_ENTITIES(cmd) { ... }` |
+| `ON_VERIFICATIONS(v)` | Verification flow | `Verifications &` | Macro body | `ON_VERIFICATIONS(v) { ... }` |
+| `ON_PAYMENTS(p)` | Payment flow | `Payments &` | Macro body | `ON_PAYMENTS(p) { ... }` |
+| `ON_DISPENSES(d)` | Vending dispense | `Dispenses &` | Macro body | `ON_DISPENSES(d) { for (...) d.skuAt(i); }` |
+| `ON_USAGES(u)` | Usage flow | `Usages &` | Macro body | `ON_USAGES(u) { ... }` |
+| `ON_DEVICE_STATUS(ds)` | Device status flow | `DeviceStates &` | Macro body | `ON_DEVICE_STATUS(ds) { ... }` |
+| `ON_INIT(i)` | Init flow | `Inits &` | Macro body | `ON_INIT(i) { i.isVendingMode(); }` |
+| `ON_OTA_STATUS(status, message)` | OTA status | `const char *, const char *` | Macro body | `ON_OTA_STATUS(status, message) { ... }` |
+| `ON_ACTIVE_SESSION(s)` | Active session | `ActiveSession &` | Macro body | `ON_ACTIVE_SESSION(s) { ... }` |
+
+For runtime registration, active session uses:
+
+```cpp
+fngin.on(FngEvent::ActiveSession, [](ActiveSession &s) {
+    if (s.canRun()) {
+        s.endSession();
+    }
+});
+```
+## Image upload parameters
+
+Pass these arguments to `uploadImage()` in order.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `entityKey` | `const char *` | Entity key to associate with the image |
+| `data` | `uint8_t *` | Raw binary image data |
+| `len` | `size_t` | Length of the image data in bytes |
+| `contentType` | `const char *` | MIME type, e.g. `"image/jpeg"` or `"image/png"` |
+| `onSuccess` | `UploadCallbackFunction` | Called with server response on HTTP 200 |
+| `onError` | `UploadErrorCallbackFunction` | Called with HTTP code and error message on failure |
+
+## OTA build flags
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `FIRMNGIN_FIRMWARE_VERSION` | `"0.0.0"` | Current firmware version |
+| `FIRMNGIN_FIRMWARE_TARGET_BOARD` | Auto-detected | Target board identifier |
+| `FIRMNGIN_FIRMWARE_TARGET_MODEL` | `""` | Device model string |
+
+## Regional defaults
+
+A provisioning bundle overrides these build flags.
+
+| Build flag | Default (Indonesia) |
+|---|---|
+| `FIRMNGIN_SERVER_ADDR` | `asia-jkt1.firmngin.dev` |
+| `FIRMNGIN_SERVER_PORT` | `58884` |
+| `FIRMNGIN_API_BASE_URL` | `https://ota.firmngin.dev/api/v1` |
+| `FIRMNGIN_OTA_BASE_URL` | `https://ota.firmngin.dev/api/v1/ota` |
+| `FIRMNGIN_AUDIO_STREAM_BASE_URL` | `https://astream.firmngin.dev` |

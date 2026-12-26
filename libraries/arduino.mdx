@@ -5,9 +5,7 @@ description: "Firmware integration notes for Arduino and ESP32 devices"
 
 Use the Firmngin Arduino library to connect ESP32 devices to Firmngin. The library covers secure device connection, entity state updates, command handling, OTA firmware updates, image upload, GPS location updates, audio streams, and Device Billing flows.
 
-<Note>
-  The current library release is version 1.3.0 and supports ESP32.
-</Note>
+For your first connection, follow [Installation](/libraries/arduino/installation) and open [BasicExample](https://github.com/firmngin/Firmngin-Arduino/tree/main/examples/Basics/BasicExample).
 
 ## When to use it
 
@@ -40,10 +38,9 @@ Use this library for:
 
 ## Minimal lifecycle
 
-Most sketches follow this shape:
+Place the downloaded `keys.h` beside the sketch. The library includes it automatically. This sketch listens for commands on entity `2` and sends a sample value of `25.5` to `temperature` every 10 seconds. Adjust the entity keys and GPIO for your device.
 
 ```cpp
-#include "keys.h"
 #include <firmngin.h>
 
 #include <WiFi.h>
@@ -102,9 +99,22 @@ Call `fngin.loop()` often. It keeps the connection alive, delivers callbacks, an
 | `resetMessageStats()` | Reset both counters. |
 | `isPlatformSupported()` | Report whether the board is a supported ESP32. |
 
-## Not included yet
+## Relay state after reconnect
 
-Gateway relay, health telemetry, and cloud log are not part of the Arduino library yet.
+Set the GPIO to a safe boot level in `setup()`. Register an `ON_ENTITY_READ` callback to report the actual output level. By default, the device keeps its local state when it reconnects.
+
+Calling `fngin.setSyncOnConnect(true)` before `fngin.begin()` applies server values at startup and on every MQTT reconnect. This can turn a relay on.
+
+## Gateway and sub devices
+
+Use one ESP32 to connect devices that communicate over a local link such as ESP-NOW or RS485.
+
+1. Create a **Gateway** in the dashboard.
+2. Create a device of type **Sub Devices**, select the gateway and assign a **Local device ID**.
+3. Use the same ID in the gateway sketch, for example `ChildNode greenhouse(fngin, "greenhouse-1");`.
+4. Forward commands through `greenhouse.onEntity()` and report readings with `greenhouse.pushEntity()`. Confirm a command only after the child applies it.
+
+See [GatewayRelayExample](https://github.com/firmngin/Firmngin-Arduino/tree/main/examples/Connectivity/GatewayRelayExample) for the ESP-NOW implementation.
 
 ## Source repository
 
@@ -112,6 +122,8 @@ The source library is available at [firmngin/Firmngin-Arduino](https://github.co
 
 ## See also
 
+- [Arduino API reference](/libraries/arduino/api-reference)
+- [Device Billing API reference](/libraries/arduino/billing-reference)
 - [Installation](/libraries/arduino/installation)
 - [Entities and State](/libraries/arduino/entities)
 - [Device Billing Flows](/libraries/arduino/device-billing)

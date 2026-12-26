@@ -1,0 +1,206 @@
+---
+title: "Provision boards with the Factory CLI"
+sidebarTitle: "Factory CLI"
+description: "Install the Firmngin Factory CLI, sign in with your Firmngin account, and give every board in a batch its firmware and its own device identity."
+keywords: ["factory", "CLI", "provisioning", "mass production", "firmngin-factory", "flash"]
+---
+
+The Firmngin Factory CLI (`firmngin-factory`) prepares physical boards from your production computer. It installs one shared factory image on each board, gives the board its own identity, and waits for it to come online before recording it as provisioned.
+
+Use this page for installation, sign-in, and commands. To follow the interactive screens, see [Factory setup and unit checks](/fleet-batches/factory-checks).
+
+## How one board is prepared
+
+Every board receives the same firmware image and a different identity. Step through the process to see what happens to each unit:
+
+<FactoryFlow />
+
+1. **Claim**: the CLI reserves a device from your batch so that another station cannot use it.
+2. **Check**: it downloads the identity for that device and checks it before changing the board.
+3. **Flash**: it writes the shared `.merged.bin` image over USB.
+4. **Identify**: it stores the unique identity on the board, and the board restarts.
+5. **Confirm**: it waits for the board to come online, then records it as **provisioned**.
+
+If a step fails, the device is not recorded as provisioned.
+
+## Before you start
+
+- A [device batch](/fleet-batches/create-batch) in your workspace.
+- A tested [master firmware image](/firmware-master-fleet) ending in `.merged.bin`, built with the current Firmngin library and `FIRMNGIN_FACTORY_SERIAL=1`.
+- A production computer with macOS, Linux, or 64-bit Windows (Intel or AMD), and a USB data cable.
+
+## Install the CLI
+
+Run this command in a terminal. On Windows, use Git Bash.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/firmngin/factory-cli/main/install | bash
+```
+
+The installer verifies the download before installing it. Run the same command again to update to the latest release.
+
+## Sign in with your Firmngin account
+
+```bash
+firmngin-factory login
+```
+
+Your browser opens Firmngin so you can review and allow factory access. If the browser does not open, copy the sign-in address shown in the terminal.
+
+Confirm the account and find your workspace ID:
+
+```bash
+firmngin-factory whoami
+firmngin-factory workspaces
+```
+
+The session renews itself while you keep using the CLI. When a station is no longer in use, end its access:
+
+```bash
+firmngin-factory logout
+```
+
+## Provision boards
+
+<Tabs>
+  <Tab title="Interactive">
+    Start the application and follow the screens:
+
+    ```bash
+    firmngin-factory
+    ```
+
+    Choose **Provision Unit**, then select the batch, the firmware, and the serial port. The [step-by-step guide](/fleet-batches/factory-checks) explains each screen.
+  </Tab>
+  <Tab title="Commands">
+    Set the workspace once for the terminal session:
+
+    ```bash
+    export FIRMNGIN_WORKSPACE_ID="your-workspace-id"
+    ```
+
+    Find the batch job ID:
+
+    ```bash
+    firmngin-factory bulk jobs list
+    ```
+
+    Connect one board, then provision the next available device in that batch:
+
+    ```bash
+    firmngin-factory unit provision \
+      --job-id "your-batch-job-id" \
+      --port /dev/ttyUSB0 \
+      --bin ./firmware.merged.bin
+    ```
+
+    Repeat the last command for each board. Use the serial port of your own computer, such as `COM3` on Windows.
+  </Tab>
+</Tabs>
+
+### Options for `unit provision`
+
+| Option | Use |
+| --- | --- |
+| `--port` | Serial port of the connected board. Required. |
+| `--job-id` | Select the next available device from this batch. |
+| `--secret-id` | Provision one specific device instead. |
+| `--bin` | Factory image stored on your computer. |
+| `--firmware-code` | Download the master firmware with this code from your workspace instead of using `--bin`. |
+| `--skip-flash` | Keep the firmware already on the board and write only the identity. |
+
+## Automate a station with an API token
+
+Signing in is the recommended method for people. For an unattended station, use a workspace API token with the `devices:provision` scope:
+
+```bash
+firmngin-factory unit provision \
+  --api-key "$FIRMNGIN_API_TOKEN" \
+  --secret-id "your-device-secret-id" \
+  --port /dev/ttyUSB0 \
+  --bin ./firmware.merged.bin
+```
+
+An API token cannot choose the next device from a batch, so `--secret-id` is required.
+
+The CLI selects its access in this order:
+
+1. The `--api-key` option.
+2. Your signed-in Firmngin account.
+3. The `FIRMNGIN_API_TOKEN` environment variable.
+
+<Warning>
+  Keep API tokens and downloaded device identities private. Do not commit them to a repository or include them with a product.
+</Warning>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="The CLI asks for DECRYPTOR">
+    Your Factory CLI is outdated. Current device identities no longer contain this value. Run the install command again, then retry the board.
+  </Accordion>
+  <Accordion title="Factory firmware is not ready or is incompatible">
+    Rebuild the `.merged.bin` image with the current Firmngin library and `FIRMNGIN_FACTORY_SERIAL=1`, then flash the board again. See [Master firmware for fresh boards](/firmware-master-fleet).
+  </Accordion>
+  <Accordion title="The device is being provisioned by another operator">
+    Another station has reserved this device. Let that station finish, or use `--job-id` to take the next available device.
+  </Accordion>
+  <Accordion title="The device did not reconnect before the timeout">
+    Check the power and the network settings in your factory firmware. The unit is not recorded as provisioned until it comes online, so keep it aside and run the setup again.
+  </Accordion>
+  <Accordion title="The session has expired">
+    Run `firmngin-factory login` and sign in again.
+  </Accordion>
+</AccordionGroup>
+
+## Next step
+
+After provisioning, [check the finished unit](/fleet-batches/factory-checks#check-the-finished-unit) before you mark it ready to sell.
+
+export const FactoryFlow = () => {
+  const accent = "#5f4cfe";
+  const line = "rgba(127,127,127,.55)";
+  const steps = [
+    { label: "Claim", detail: "One device from the batch is reserved for this station." },
+    { label: "Check", detail: "The identity for this device is downloaded and checked." },
+    { label: "Flash", detail: "The shared factory image is written to the board over USB." },
+    { label: "Identify", detail: "The board stores its own identity, then restarts." },
+    { label: "Confirm", detail: "The board comes online and is recorded as provisioned." },
+  ];
+  const [active, setActive] = useState(0);
+  const cable = active === 2 || active === 3;
+  const flashed = active >= 2;
+  const identified = active >= 3;
+  const online = active === 4;
+  const button = { padding: "6px 12px", border: "1px solid rgba(127,127,127,.35)", background: "transparent", color: "inherit", font: "inherit", fontSize: 13, cursor: "pointer" };
+  return (
+    <div className="not-prose" style={{ border: "1px solid rgba(127,127,127,.25)", padding: 16, margin: "20px 0" }}>
+      <svg viewBox="0 0 520 170" role="img" aria-label={`Step ${active + 1} of 5, ${steps[active].label}. ${steps[active].detail}`} style={{ width: "100%", display: "block" }}>
+        <rect x="10" y="20" width="200" height="120" fill="#181818" stroke={line} />
+        <rect x="10" y="20" width="200" height="20" fill="#2a2a2a" />
+        <text x="20" y="34" fontSize="10" fontFamily="monospace" fill="#d4d4d4">firmngin-factory</text>
+        {steps.map((step, i) => (
+          <text key={step.label} x="22" y={58 + i * 17} fontSize="11" fontFamily="monospace" fill={i === active ? "#a99dff" : "#d4d4d4"} opacity={i <= active ? 1 : 0.35}>
+            {i < active || online ? "[x] " : i === active ? "[>] " : "[ ] "}{step.label}
+          </text>
+        ))}
+        <path d="M210 80 H300" fill="none" stroke={cable ? accent : line} strokeWidth={cable ? 4 : 2} strokeDasharray={cable ? "8 5" : "none"} />
+        <text x="255" y="70" fontSize="10" textAnchor="middle" fill="currentColor" opacity="0.7">USB</text>
+        <rect x="300" y="30" width="190" height="100" fill="rgba(127,127,127,.08)" stroke={online ? accent : line} strokeWidth="2" />
+        <rect x="316" y="46" width="76" height="68" fill={flashed ? "rgba(95,76,254,.18)" : "transparent"} stroke={flashed ? accent : line} />
+        <text x="354" y="77" fontSize="10" textAnchor="middle" fill="currentColor">Shared</text>
+        <text x="354" y="91" fontSize="10" textAnchor="middle" fill="currentColor">firmware</text>
+        <rect x="402" y="46" width="74" height="32" fill={identified ? accent : "transparent"} stroke={identified ? accent : line} strokeDasharray={identified ? "none" : "4 3"} />
+        <text x="439" y="66" fontSize="10" textAnchor="middle" fill={identified ? "#ffffff" : "currentColor"}>Unique ID</text>
+        <circle cx="409" cy="103" r="5" fill={online ? accent : "transparent"} stroke={online ? accent : line} />
+        <text x="421" y="107" fontSize="10" fill="currentColor">{online ? "Online" : "Offline"}</text>
+        <text x="395" y="152" fontSize="11" textAnchor="middle" fill="currentColor" opacity="0.7">One board</text>
+      </svg>
+      <p aria-live="polite" style={{ margin: "8px 0 12px", fontSize: 14 }}><strong>{active + 1}. {steps[active].label}</strong>: {steps[active].detail}</p>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <button type="button" style={{ ...button, opacity: active === 0 ? 0.4 : 1 }} disabled={active === 0} onClick={() => setActive(active - 1)}>Back</button>
+        <button type="button" style={{ ...button, opacity: active === 4 ? 0.4 : 1 }} disabled={active === 4} onClick={() => setActive(active + 1)}>Next</button>
+      </div>
+    </div>
+  );
+};

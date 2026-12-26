@@ -124,6 +124,7 @@
               "fleet-batches/prepare",
               "fleet-batches/create-batch",
               "fleet-batches/factory-checks",
+              "fleet-batches/factory-cli",
               "fleet-batches/sell-and-deliver",
               "fleet-batches/customer-access"
             ]
@@ -166,7 +167,9 @@
                   "libraries/arduino/device-billing",
                   "libraries/arduino/ota-media-location",
                   "libraries/arduino/audio",
-                  "libraries/arduino/examples"
+                  "libraries/arduino/examples",
+                  "libraries/arduino/api-reference",
+                  "libraries/arduino/billing-reference"
                 ]
               },
               {

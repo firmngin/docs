@@ -35,7 +35,7 @@ Each Firmngin device needs a `keys.h` file next to the sketch. Download it from 
 1. Open **Devices → Device Registry** and select the device.
 2. Open the **Secrets** tab.
 3. In the **Keys (keys.h)** card, click **Download File**.
-4. Place the downloaded `keys.h` next to your `.ino` file.
+4. Place the downloaded `keys.h` next to your `.ino` file. `firmngin.h` includes it automatically.
 
 `keys.h` contains the device ID, device key, the CA certificate, the client certificate and private key for mTLS, the service CA certificate used for HTTPS API and OTA requests, and the server address and port.
 
@@ -51,18 +51,21 @@ The `USE_FINGERPRINT` option in the template is not read by the library, so fing
 
 HTTPS requests for OTA and image upload verify the server against `SERVICE_CA_CERT`. If that certificate is missing, those requests fail instead of falling back to an unverified connection. `setInsecure(true)` disables verification and is meant for local development only.
 
+## Check the flash layout
+
+On a 4 MB ESP32, the firmware can exceed the default app slot. Choose a partition table with enough space for the firmware. OTA updates require two app slots, each large enough for the image. See the [partition guide](https://github.com/firmngin/Firmngin-Arduino/blob/main/docs/flash-partitions.md) for sizes and layouts.
+
 ## First connection checklist
 
 - Install the library.
 - Add `keys.h` next to the sketch.
 - Configure Wi-Fi credentials.
-- Include `firmngin.h` and `keys.h`.
+- Include `firmngin.h` in your sketch.
 - Construct `Firmngin` with `DEVICE_ID` and `DEVICE_KEY`.
 - Call `begin()` in `setup()` after the network is up.
 - Call `loop()` continuously in `loop()`.
 
 ```cpp
-#include "keys.h"
 #include <firmngin.h>
 
 #include <WiFi.h>
