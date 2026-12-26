@@ -9,7 +9,7 @@ The Firmngin Factory CLI (`firmngin-factory`) prepares physical boards from your
 
 You can also use the CLI to compile and flash one board from an Arduino sketch or a PlatformIO project, check whether that build can receive OTA updates later, and script station work.
 
-Use this page for installation, sign-in, commands, and local builds. To follow the interactive screens, see [Factory setup and unit checks](/fleet-batches/factory-checks).
+[Install the CLI](#install-the-cli) to provision a batch, or [preview the next CLI release](#preview-the-next-cli-release) for local builds, OTA uploads, and AI agent workflows. To follow the interactive screens, see [Factory setup and unit checks](/fleet-batches/factory-checks). Use this page for installation, sign-in, commands, and local builds. To follow the interactive screens, see [Factory setup and unit checks](/fleet-batches/factory-checks).
 
 ## How one board is prepared
 
@@ -25,7 +25,7 @@ Every board receives the same firmware image and a different identity. Step thro
 
 If a step fails, the device is not recorded as provisioned.
 
-## Before you start
+## Before provisioning a batch
 
 - A [device batch](/fleet-batches/create-batch) in your workspace for batch provisioning.
 - A tested [master firmware image](/firmware-master-fleet) ending in `.merged.bin`, built with the current Firmngin library and `FIRMNGIN_FACTORY_SERIAL=1`.
@@ -152,6 +152,91 @@ The CLI selects its access in this order:
 <Warning>
   Keep API tokens and downloaded device identities private. Do not commit them to a repository or include them with a product.
 </Warning>
+
+## Preview the next CLI release
+
+<Note>
+  The [public installer](https://github.com/firmngin/factory-cli/releases/latest) currently provides version `0.0.1`. The commands in this section require a newer build. Check `firmngin-factory --help` for `run` and `agent-guide` before following these examples.
+</Note>
+
+The short installer URL (`https://firmngin.dev/install`) is planned for a future deployment. Use the [GitHub installer](#install-the-cli) until it becomes available.
+
+### Compile a project without writing to a board
+
+You can build a local project without signing in or creating a batch. In the terminal menu, choose **Build & Flash**, select your project and board or environment, then choose **Compile only**.
+
+For an Arduino sketch, install Arduino CLI and the board core. Find the board identifier, inspect its available options, and compile the sketch. This example uses an ESP32-S3.
+
+```bash
+firmngin-factory boards esp32s3
+firmngin-factory settings ./blink --fqbn esp32:esp32:esp32s3
+firmngin-factory run ./blink --fqbn esp32:esp32:esp32s3 --compile-only
+```
+
+To remember the board and a supported option for this sketch, save them together. The CLI stores these settings outside the sketch directory.
+
+```bash
+firmngin-factory settings set ./blink board=esp32:esp32:esp32s3 PSRAM=opi
+```
+
+[For a PlatformIO project, install PlatformIO Core and use the folder containing `platformio.ini`. Replace `esp32dev` with the environment that builds your `.cpp` or `.ino` file.](#provision-boards)
+
+```bash
+firmngin-factory settings ./firmware --env esp32dev --json
+firmngin-factory run ./firmware --env esp32dev --compile-only
+```
+
+Use `settings set` to change a value such as `upload_speed`. Review the proposed change to `platformio.ini` before confirming. Use `--yes` only for changes you have already approved. Edit multiline values directly in the file.
+
+### Flash one development board over USB
+
+<Warning>
+  Omitting `--compile-only` lets `run` write firmware. Check the port first. Adding `--erase` also removes stored data, including Wi-Fi settings and device identity.
+</Warning>
+
+List the ports, then replace `/dev/ttyUSB0` with the port of the intended board.
+
+```bash
+firmngin-factory ports --json
+firmngin-factory run ./firmware --env esp32dev --port /dev/ttyUSB0
+```
+
+This workflow uses the project's existing identity configuration. To assign a new identity from a batch, use [Provision boards](#provision-boards).
+
+To read serial output for 30 seconds, match the baud rate to your firmware.
+
+```bash
+firmngin-factory monitor --port /dev/ttyUSB0 --baud 115200 --timeout 30s
+```
+
+You can also add `--monitor --monitor-timeout 30s` to a flash command. If the port never opens, the monitor reports an error.
+
+### Prepare an OTA update
+
+After an ESP32 build, check the OTA report for two application slots, enough space for the image, and any flash size or signing key warnings. Verify that the installed partition layout matches the build.
+
+Sign in and select your workspace as described above. Upload the application binary only. Reserve the complete `.merged.bin` image for fresh boards. Replace the file, version, and target values with those for your build.
+
+```bash
+firmngin-factory firmware upload --ota --file ./blink.ino.bin --version 1.2.0 \
+  --target-board ESP32 --target-model esp32:esp32:esp32
+firmngin-factory firmware list --ota
+```
+
+Uploading adds the image to your library. Start the rollout separately from the Firmngin dashboard.
+
+### Use scripts and AI agents
+
+Start with the built-in guide and a compile-only check.
+
+```bash
+firmngin-factory agent-guide
+firmngin-factory run ./firmware --env esp32dev --compile-only --json
+```
+
+Check the exit code before parsing stdout. On success, `--json` returns one JSON value. On failure, read stderr. You can also request JSON from `workspaces`, `unit provision`, and `firmware list`.
+
+Require explicit approval before flashing, erasing, provisioning, or uploading firmware. Keep credentials and device bundles out of logs and prompts. If you need a bundle, use `bundle fetch --json` with `--output` pointing to a private file.
 
 ## Build and flash one board
 
