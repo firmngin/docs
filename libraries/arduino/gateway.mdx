@@ -13,14 +13,14 @@ Start with the Arduino sketches [EspNowGateway](https://github.com/firmngin/Firm
 2. Create a **Sub Devices** device in the same workspace and mode. Keep it unassigned for now.
 3. Leave **Local device ID** blank so the sub device uses its own `DEVICE_ID`. For the examples, add an **Analog Input** on pin 1 and a **Digital Output** on pin 4.
 4. Put the gateway's full `keys.h` in the gateway sketch folder and set the Wi-Fi credentials in the sketch.
-5. Download the sub device's own `keys.h` and rename it to `ChildKeys.h` in the node sketch folder. The node uses only `DEVICE_ID` and `DEVICE_KEY` from that file.
+5. Put the sub device's own `keys.h` in the node sketch folder. The node uses only `DEVICE_ID` and `DEVICE_KEY` from that file.
 6. Start both boards. In the gateway's pairing panel, choose **Pair** for the unassigned sub device and wait for `Gateway authenticated` on the node.
 7. Check the dashboard for 25.0–29.9 °C readings every five seconds, toggle output 4, and verify the LED and `Child ACK received` on the gateway.
 8. Choose **Unpair** to remove the assignment. The old route stops forwarding readings.
 
 ## Credentials
 
-The gateway uses its full `keys.h`, including the certificates, and connects to Wi-Fi and Firmngin as usual. The node uses `FirmnginNode(DEVICE_ID, DEVICE_KEY)` from `ChildKeys.h`. It starts the ESP-NOW radio and scans the allowed Wi-Fi channels, but it does not join a Wi-Fi network, log in to Firmngin, or use certificates.
+The gateway uses its full `keys.h`, including the certificates, and connects to Wi-Fi and Firmngin as usual. The node uses `FirmnginNode(DEVICE_ID, DEVICE_KEY)` from its own `keys.h`. It starts the ESP-NOW radio and scans the allowed Wi-Fi channels, but it does not join a Wi-Fi network, log in to Firmngin, or use certificates.
 
 ## Pairing and discovery behavior
 

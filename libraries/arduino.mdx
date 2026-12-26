@@ -118,7 +118,7 @@ To pair a sub device:
 1. Create a **Gateway** device and an unassigned **Sub Devices** device in the same workspace and mode.
 2. Leave **Local device ID** blank so the sub device uses its own `DEVICE_ID`. Add entities with the pins your sketch uses, such as Analog Input 1 and Digital Output 4.
 3. Put the gateway's full `keys.h` in the gateway sketch folder and set the Wi-Fi credentials.
-4. Download the sub device's own `keys.h` and rename it to `ChildKeys.h` in the node sketch folder. The node uses only `DEVICE_ID` and `DEVICE_KEY`; it needs no Wi-Fi login or certificates.
+4. Put the sub device's own `keys.h` in the node sketch folder. That file contains only `DEVICE_ID` and `DEVICE_KEY`; the node needs no Wi-Fi login or certificates.
 5. Start both boards and choose **Pair** in the gateway's pairing panel. Wait for `Gateway authenticated` on the node, check readings and commands, then choose **Unpair** to remove the assignment. A discovery sighting alone never authorizes a device.
 
 Use [EspNowGateway](https://github.com/firmngin/Firmngin-Arduino/tree/main/examples/Connectivity/EspNowGateway) and [EspNowSubDevice](https://github.com/firmngin/Firmngin-Arduino/tree/main/examples/Connectivity/EspNowSubDevice) for the two boards, and [GatewayDiscovery](https://github.com/firmngin/Firmngin-Arduino/tree/main/examples/Connectivity/GatewayDiscovery) for the gateway with the serial discovery menu.
