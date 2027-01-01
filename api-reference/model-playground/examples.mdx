@@ -1,0 +1,307 @@
+---
+title: "Model examples"
+description: "Run all eight models with cURL and inspect the JSON responses, including background audio results."
+---
+
+Set `FIRMNGIN_API_KEY` to a server-side [workspace key](/api-reference/authentication) with `playground:run`. Each example sends `POST /api/saas/v1/ai/playground/run`. Replace sample media URLs with [uploaded files](/api-reference/model-playground/overview#upload-media) before sending a request. Responses and asset URLs are illustrative.
+
+<Warning>
+  Running these examples uses AI credits. Polling an existing run does not start a new run.
+</Warning>
+
+## Text to Speech
+
+Convert a notification into a playable audio file. Pass the sentence in `input` and read the generated file from `data.tts_url`.
+
+**Request**
+
+```bash
+curl "https://api.firmngin.dev/api/saas/v1/ai/playground/run" \
+  -H "Authorization: Bearer $FIRMNGIN_API_KEY" \
+  -H "Content-Type: application/json" \
+  --data '{
+  "node_type": "text_to_speech",
+  "input": "Your payment was successful.",
+  "config": {
+    "speed": 1
+  }
+}'
+```
+
+**Response · 200 OK**
+
+```json
+{
+  "data": {
+    "tts_url": "https://firmngin.dev/examples/payment.mp3"
+  }
+}
+```
+
+## Speech to Text
+
+Send a recording and read its transcript from `data.stt_text`.
+
+**Request**
+
+```bash
+curl "https://api.firmngin.dev/api/saas/v1/ai/playground/run" \
+  -H "Authorization: Bearer $FIRMNGIN_API_KEY" \
+  -H "Content-Type: application/json" \
+  --data '{
+  "node_type": "speech_to_text",
+  "media_url": "https://firmngin.dev/examples/recording.wav"
+}'
+```
+
+**Response · 200 OK**
+
+```json
+{
+  "data": {
+    "stt_text": "Please turn on the living room lights."
+  }
+}
+```
+
+## Audio Classifier
+
+Use `classify` to identify sounds. Other tasks are `genre`, `describe`, `transcribe`, `translate`, `analyze`, and `custom`. The `custom` task requires a prompt. `language` sets the answer language and defaults to `id`. The result fields depend on the task.
+
+**Request**
+
+```bash
+curl "https://api.firmngin.dev/api/saas/v1/ai/playground/run" \
+  -H "Authorization: Bearer $FIRMNGIN_API_KEY" \
+  -H "Content-Type: application/json" \
+  --data '{
+  "node_type": "audio_classifier",
+  "media_url": "https://firmngin.dev/examples/recording.wav",
+  "config": {
+    "task": "classify",
+    "language": "en"
+  }
+}'
+```
+
+**Response · 202 Accepted**
+
+```json
+{
+  "data": {
+    "run_id": "438ce7bd-1892-462e-b982-c634b917c713",
+    "status": "running"
+  }
+}
+```
+
+### Poll the audio run
+
+Use the returned `run_id` with the same key. Poll while `data.status` is `running`. Stop on `succeeded` or `failed`. A failed run includes `data.error`. Completed polling records expire after one hour.
+
+```bash
+curl "https://api.firmngin.dev/api/saas/v1/ai/playground/runs/438ce7bd-1892-462e-b982-c634b917c713" \
+  -H "Authorization: Bearer $FIRMNGIN_API_KEY"
+```
+
+**Response · 200 OK**
+
+```json
+{
+  "data": {
+    "run_id": "438ce7bd-1892-462e-b982-c634b917c713",
+    "status": "succeeded",
+    "result": {
+      "audio_result": {
+        "task": "classify",
+        "output_language": "en",
+        "audio_seconds": 12.5,
+        "audio_type": "speech",
+        "speech_detected": true,
+        "music_detected": false,
+        "sound_events": [
+          "speech",
+          "footsteps"
+        ],
+        "sound_events_text": "speech, footsteps"
+      }
+    }
+  }
+}
+```
+
+## OCR V1
+
+Extract typed fields from a receipt with `config.outputs`. To read the whole receipt as text, omit `outputs` and use `data.ocr_result.value`.
+
+**Request**
+
+```bash
+curl "https://api.firmngin.dev/api/saas/v1/ai/playground/run" \
+  -H "Authorization: Bearer $FIRMNGIN_API_KEY" \
+  -H "Content-Type: application/json" \
+  --data '{
+  "node_type": "ocr_v1",
+  "media_url": "https://firmngin.dev/examples/receipt.jpg",
+  "config": {
+    "instructions": "Read the invoice number and the total in IDR.",
+    "outputs": [
+      {
+        "key": "invoice_number",
+        "type": "string"
+      },
+      {
+        "key": "total",
+        "type": "number"
+      }
+    ]
+  }
+}'
+```
+
+**Response · 200 OK**
+
+```json
+{
+  "data": {
+    "ocr_result": {
+      "invoice_number": "INV-001",
+      "total": 150000
+    }
+  }
+}
+```
+
+## Object Detection
+
+Define at least one answer in `config.output_schema`. The keys in `data.detection_result` match the requested fields. A `false` answer is a valid result.
+
+**Request**
+
+```bash
+curl "https://api.firmngin.dev/api/saas/v1/ai/playground/run" \
+  -H "Authorization: Bearer $FIRMNGIN_API_KEY" \
+  -H "Content-Type: application/json" \
+  --data '{
+  "node_type": "object_detection_v1",
+  "media_url": "https://firmngin.dev/examples/parking.jpg",
+  "config": {
+    "instructions": "Check the marked parking space for a car or motorcycle.",
+    "output_schema": [
+      {
+        "key": "has_car",
+        "type": "boolean"
+      },
+      {
+        "key": "has_motorcycle",
+        "type": "boolean"
+      }
+    ]
+  }
+}'
+```
+
+**Response · 200 OK**
+
+```json
+{
+  "data": {
+    "detection_result": {
+      "has_car": true,
+      "has_motorcycle": false
+    }
+  }
+}
+```
+
+## Object Count
+
+Name the objects to count in `config.prompt`. Read `num_detections` for the count and `image` for the annotated image.
+
+**Request**
+
+```bash
+curl "https://api.firmngin.dev/api/saas/v1/ai/playground/run" \
+  -H "Authorization: Bearer $FIRMNGIN_API_KEY" \
+  -H "Content-Type: application/json" \
+  --data '{
+  "node_type": "object_count",
+  "media_url": "https://firmngin.dev/examples/parking.jpg",
+  "config": {
+    "prompt": "cars"
+  }
+}'
+```
+
+**Response · 200 OK**
+
+```json
+{
+  "data": {
+    "object_count_result": {
+      "num_detections": 12,
+      "image": "https://firmngin.dev/examples/counted.jpg"
+    }
+  }
+}
+```
+
+## Image Restoration
+
+Reduce noise in an image. Choose `15`, `25`, or `50` for `config.noise`. Compare the input and output using the two URLs.
+
+**Request**
+
+```bash
+curl "https://api.firmngin.dev/api/saas/v1/ai/playground/run" \
+  -H "Authorization: Bearer $FIRMNGIN_API_KEY" \
+  -H "Content-Type: application/json" \
+  --data '{
+  "node_type": "image_restoration",
+  "media_url": "https://firmngin.dev/examples/photo.jpg",
+  "config": {
+    "noise": 25
+  }
+}'
+```
+
+**Response · 200 OK**
+
+```json
+{
+  "data": {
+    "before_url": "https://firmngin.dev/examples/photo.jpg",
+    "after_url": "https://firmngin.dev/examples/restored.jpg"
+  }
+}
+```
+
+## Upscale Image
+
+Enlarge an image with `config.scale`. This example requests a fourfold enlargement. Download the result from `data.after_url`.
+
+**Request**
+
+```bash
+curl "https://api.firmngin.dev/api/saas/v1/ai/playground/run" \
+  -H "Authorization: Bearer $FIRMNGIN_API_KEY" \
+  -H "Content-Type: application/json" \
+  --data '{
+  "node_type": "upscale_image",
+  "media_url": "https://firmngin.dev/examples/photo.jpg",
+  "config": {
+    "scale": 4
+  }
+}'
+```
+
+**Response · 200 OK**
+
+```json
+{
+  "data": {
+    "before_url": "https://firmngin.dev/examples/photo.jpg",
+    "after_url": "https://firmngin.dev/examples/upscaled.jpg"
+  }
+}
+```

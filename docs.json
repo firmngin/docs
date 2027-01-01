@@ -239,6 +239,13 @@
             ]
           },
           {
+            "group": "Model Playground",
+            "pages": [
+              "api-reference/model-playground/overview",
+              "api-reference/model-playground/examples"
+            ]
+          },
+          {
             "group": "Device Billing",
             "pages": [
               "api-reference/device-billing/sdk"

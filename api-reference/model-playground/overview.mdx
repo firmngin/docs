@@ -1,0 +1,122 @@
+---
+title: "Model Playground API"
+description: "Choose permissions, upload files, run a model, and check workspace history and costs."
+---
+
+Use a workspace API key to run a model from your server. Choose a public `node_type` and send text or a media URL. The key selects the workspace.
+
+## Choose permissions
+
+Create a key under **Dashboard → Integrations → API keys → Create API key**. Save it as `FIRMNGIN_API_KEY` on your server. See [Authentication](/api-reference/authentication) for key management.
+
+| Permission | What it allows |
+| --- | --- |
+| `playground:run` | Upload media, spend AI credits on runs, and poll background results |
+| `playground:read` | Read workspace history, including results and costs |
+
+Grant both permissions if you need both workflows. Each API request counts toward the [monthly quota](/api-reference/introduction#monthly-quota). Keep the key out of browser code, mobile apps, and firmware.
+
+## Run a model
+
+`POST /api/saas/v1/ai/playground/run`
+
+Send JSON with a required `node_type`, either `input` for speech synthesis or `media_url` for media processing, and any model-specific settings in `config`. Omit `workspace_id`. A workspace selector that conflicts with the key returns HTTP 403.
+
+| Model and example | `node_type` | Input |
+| --- | --- | --- |
+| [Text to Speech](/api-reference/model-playground/examples#text-to-speech) | `text_to_speech` | Text |
+| [Speech to Text](/api-reference/model-playground/examples#speech-to-text) | `speech_to_text` | Audio |
+| [Audio Classifier](/api-reference/model-playground/examples#audio-classifier) | `audio_classifier` | Audio |
+| [OCR V1](/api-reference/model-playground/examples#ocr-v1) | `ocr_v1` | Image |
+| [Object Detection](/api-reference/model-playground/examples#object-detection) | `object_detection_v1` | Image |
+| [Object Count](/api-reference/model-playground/examples#object-count) | `object_count` | Image |
+| [Image Restoration](/api-reference/model-playground/examples#image-restoration) | `image_restoration` | Image |
+| [Upscale Image](/api-reference/model-playground/examples#upscale-image) | `upscale_image` | Image |
+
+Most runs return HTTP 200 with the result in `data`. Audio Classifier returns HTTP 202 with a `run_id`. [Poll the audio run](/api-reference/model-playground/examples#poll-the-audio-run) instead of starting another billed request.
+
+## Upload media
+
+`POST /api/saas/v1/ai/playground/media`
+
+Send a multipart form with a single `file` field. Images support JPEG, PNG, and WebP up to 5 MiB. Audio supports MP3, WAV, M4A, Ogg, and WebM up to 10 MiB.
+
+<Warning>
+  Uploaded files have public URLs. Only upload media you can share publicly.
+</Warning>
+
+```bash
+curl "https://api.firmngin.dev/api/saas/v1/ai/playground/media" \
+  -H "Authorization: Bearer $FIRMNGIN_API_KEY" \
+  -F "file=@receipt.jpg"
+```
+
+**Example response · 200 OK**
+
+```json
+{
+  "data": {
+    "url": "https://firmngin.dev/examples/receipt.jpg",
+    "content_type": "image/jpeg",
+    "media_kind": "image"
+  }
+}
+```
+
+Copy `data.url` into `media_url` in the [OCR request](/api-reference/model-playground/examples#ocr-v1). Only media hosted on the configured public storage origin appears in result URL fields.
+
+## Read run history
+
+`GET /api/saas/v1/ai/playground/runs` requires `playground:read`. Use `page` and `limit` to read results newest first.
+
+```bash
+curl "https://api.firmngin.dev/api/saas/v1/ai/playground/runs?page=1&limit=20" \
+  -H "Authorization: Bearer $FIRMNGIN_API_KEY"
+```
+
+**Example response · 200 OK**
+
+```json
+{
+  "data": [
+    {
+      "id": "438ce7bd-1892-462e-b982-c634b917c713",
+      "model": "OCR V1",
+      "node_type": "ocr_v1",
+      "status": "succeeded",
+      "cost_usd": null,
+      "result": {
+        "ocr_result": {
+          "invoice_number": "INV-001",
+          "total": 150000
+        }
+      },
+      "created_at": "2027-01-01T09:00:00Z",
+      "finished_at": "2027-01-01T09:00:04Z"
+    }
+  ],
+  "meta": { "page": 1, "limit": 20, "total": 1 }
+}
+```
+
+A null `cost_usd` means no settled charge was found. The final cost may still be pending.
+
+## Handle errors
+
+| HTTP status | What to do |
+| --- | --- |
+| 400 | Check the model type, input, file format, and configuration. |
+| 401 | Check that the workspace key is valid and active. |
+| 403 | Check the permission and workspace. |
+| 404 | Check the background run ID, workspace, and polling expiry. |
+| 429 | Check the rate limit and monthly quota before retrying. |
+| 5xx | Check history before resubmitting a billed run. A timeout can occur after processing starts. |
+
+**Example response · 400 Bad Request**
+
+```json
+{
+  "error": "INVALID_INPUT",
+  "message": "Unsupported model type"
+}
+```
