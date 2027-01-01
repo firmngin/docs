@@ -5,7 +5,7 @@ description: "API keys, scopes, and SDK keys"
 
 ## API keys
 
-Create a key in **Dashboard → Integrations → API keys → Create API key**. Give it a **Name**, choose its **Permissions**, and pick when it **Expires**. Firmware and provisioning keys can also be limited to specific device templates, and firmware keys to specific artifact codes.
+Create a key in **Dashboard → Integrations → API keys → Create API key**. Give it a **Name**, pick when it **Expires**, and choose **Read** or **Write** for each resource under **Developer API**, **AI**, and **Device Billing**. Firmware and provisioning keys can also be limited to specific device templates, and firmware keys to specific artifact codes.
 
 The full key is shown **once**, so copy it right away.
 
@@ -28,7 +28,12 @@ A key belongs to one workspace and can only reach devices in that workspace. Rev
 
 | Scope | Permission label | Allows |
 | --- | --- | --- |
-| `devices:control` | Device control | [Send device commands](/api-reference/devices/commands) and read device state |
+| `workspace:read` | Read workspace details | [Read the workspace](/api-reference/workspace#read-the-workspace) |
+| `workspace:manage` | Update workspace details | [Read and update the workspace](/api-reference/workspace) |
+| `devices:read` | Device status and lookup | [Device status](/api-reference/devices/state) and [lookup by code](/api-reference/devices/ownership#find-a-device-by-claim-code) |
+| `devices:control` | Device control | [Send device commands](/api-reference/devices/commands) and read [device status](/api-reference/devices/state) |
+| `customers:read` | Read customer records | [Read customers and their devices](/api-reference/customers) |
+| `customers:manage` | Customer records | [Read, create, update, and delete customers](/api-reference/customers) |
 | `entities:read` | Entity history | [Entity state history](/api-reference/devices/history#entity-state-history) |
 | `locations:read` | Device location | [Location history](/api-reference/devices/history#location-history) |
 | `ota:read` | Firmware update history | [Update history](/api-reference/devices/history#firmware-update-history), [latest artifacts](/api-reference/firmware/latest-artifacts), [update checks](/api-reference/firmware/check-update), and the [local flash API](/api-reference/local-flash) |

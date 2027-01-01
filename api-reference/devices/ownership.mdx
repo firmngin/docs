@@ -3,7 +3,7 @@ title: "Device ownership"
 description: "Link sold devices to your customers"
 ---
 
-Scope: `devices:inventory`
+Scope: `devices:inventory`. Finding a device by claim code also works with `devices:read`.
 
 Use these endpoints from your own app when a customer claims a device you sold. A device must be marked **for sale** in the dashboard before it can be bound.
 
@@ -27,7 +27,7 @@ GET /api/v1/workspaces/{workspace_id}/device-inventory/by-code/{claim_code}
 }
 ```
 
-`sale_state` is `unlisted`, `in_stock`, `bound`, or `scrapped`. When `bound` is `true`, `binding` carries `bound_name`, `bound_at`, and `bound_ref`. `disabled_at` and `archived_at` appear when set. A device outside this workspace returns `404`.
+`sale_state` is `unlisted`, `in_stock`, `bound`, or `scrapped`. When `bound` is `true`, `binding` carries `bound_name`, `bound_at`, and `bound_ref`. `disabled_at` and `archived_at` appear when set. A device outside this workspace returns `404`. A key with only `devices:read` does not receive `claim_code`.
 
 ## Bind a device to an owner
 

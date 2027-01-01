@@ -212,12 +212,15 @@
             "group": "Getting started",
             "pages": [
               "api-reference/introduction",
-              "api-reference/authentication"
+              "api-reference/authentication",
+              "api-reference/workspace",
+              "api-reference/customers"
             ]
           },
           {
             "group": "Devices",
             "pages": [
+              "api-reference/devices/state",
               "api-reference/devices/commands",
               "api-reference/devices/history",
               "api-reference/devices/alarms",
