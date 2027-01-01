@@ -1,0 +1,58 @@
+---
+title: "Device status API"
+description: "GET /devices/{device_id}/state: read a device's availability, firmware version and current entity values with a read-only workspace API key."
+sidebarTitle: "Status"
+---
+
+Read whether a Firmngin device is online, which firmware it runs, and the current value of each entity. For past values, use [entity state history](/api-reference/devices/history#entity-state-history).
+
+Scope: `devices:read` or `devices:control`
+
+```bash
+curl https://api.firmngin.dev/api/v1/devices/{device_id}/state \
+  -H "Authorization: Bearer <YOUR_API_KEY>"
+```
+
+`device_id` accepts the device ID or the device secret ID.
+
+This example is shortened. The response has more fields.
+
+```json
+{
+  "data": {
+    "id": "8f0c2a7e-5f0b-4f43-9d1e-6a2b7c9d0e11",
+    "name": "Unit-042",
+    "workspace_id": "3f1b7c52-8a5e-4c0e-9a53-0c7d5a1f2b10",
+    "availability": "online",
+    "firmware_version_actual": "1.4.2",
+    "customer_link": { "linked": false },
+    "entities": [
+      {
+        "key": "temperature",
+        "name": "Temperature",
+        "current_value": "27.5"
+      }
+    ]
+  },
+  "user_timezone": "Asia/Jakarta"
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `availability` | `online`, `offline`, or `unknown` when the current status can't be determined. |
+| `firmware_version_actual` | Firmware version the device last reported. Left out when unknown. |
+| `customer_link` | Whether the device is assigned to a customer, with the customer's ID and name when it is. |
+| `entities` | Entities of the device with their current values. |
+
+A key with only `devices:read` does not receive `claim_code` or `certificate_url`.
+
+To find a device ID from a printed code, see [Find a device by claim code](/api-reference/devices/ownership#find-a-device-by-claim-code).
+
+## Errors
+
+| Status | Error | When |
+| --- | --- | --- |
+| `401` | `INVALID_TOKEN` | The key is invalid, revoked, or expired. |
+| `403` | `FORBIDDEN` | The key lacks the required scope. |
+| `404` | `RESOURCE_NOT_FOUND` | The device does not exist in this workspace. |
